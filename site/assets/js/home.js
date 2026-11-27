@@ -19,7 +19,7 @@ const pageLink = (href, label) => el('a', { className: 'page-link', href }, labe
   const ping = document.getElementById('ping');
   const players = document.getElementById('players');
   try {
-    const res = await fetch('https://api.mcsrvstat.us/3/sirbepy.mcserver.host');
+    const res = await fetch('https://api.mcsrvstat.us/3/mc.sirbepy.dev');
     const s = await res.json();
     if (!s.online) {
       ping.dataset.state = 'offline';
