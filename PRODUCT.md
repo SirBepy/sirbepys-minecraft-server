@@ -44,9 +44,9 @@ only place that shows the real biomes of this world.
 
 ## Operating Context
 
-- Server: Paper 26.3, friends-only survival, hosted on Kinetic Panel (Germany). Whitelist off.
-- Java address `sirbepy.mcserver.host` (SRV record, no port). Bedrock (via Geyser)
-  `eu-de-p59-a6-cg.kineticpanel.net` port `25572`. Simple Voice Chat on the server; players need
+- Server: Paper 26.3, friends-only survival, hosted on Space-Node (Germany). Whitelist off.
+- Java address `mc.sirbepy.dev` (SRV record to `play.sirbepy.dev:25109`, no port to type). Bedrock (via Geyser)
+  `play.sirbepy.dev` port `25110`. Simple Voice Chat on the server; players need
   the client mod (included in the modpack).
 - Optional player modpack: `Claude-SMP-26.3.mrpack` (Fabric 26.3), imported via
   Modrinth App or Prism Launcher. The pre-rename `Los-Pollos-MineHermanos-26.3.mrpack` and

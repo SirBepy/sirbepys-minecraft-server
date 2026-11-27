@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://sirbepy.github.io/sirbepys-minecraft-server/"><img src="site/assets/og-image.png" alt="The Claude SMP title screen" width="100%"></a>
+  <a href="https://mc.sirbepy.dev/"><img src="site/assets/og-image.png" alt="The Claude SMP title screen" width="100%"></a>
 </p>
 
 <h1 align="center">The Claude SMP</h1>
@@ -7,10 +7,10 @@
 <h3 align="center">The website and live world map for a friends survival server, Java and Bedrock.</h3>
 
 <p align="center">
-  <a href="https://sirbepy.github.io/sirbepys-minecraft-server/"><b>Open the site</b></a> ·
-  <a href="https://sirbepy.github.io/sirbepys-minecraft-server/map/"><b>World map</b></a> ·
-  <a href="https://sirbepy.github.io/sirbepys-minecraft-server/java/"><b>Join on Java</b></a> ·
-  <a href="https://sirbepy.github.io/sirbepys-minecraft-server/bedrock/"><b>Join on Bedrock</b></a>
+  <a href="https://mc.sirbepy.dev/"><b>Open the site</b></a> ·
+  <a href="https://mc.sirbepy.dev/map/"><b>World map</b></a> ·
+  <a href="https://mc.sirbepy.dev/java/"><b>Join on Java</b></a> ·
+  <a href="https://mc.sirbepy.dev/bedrock/"><b>Join on Bedrock</b></a>
 </p>
 
 <p align="center">
