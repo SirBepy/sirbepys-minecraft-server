@@ -13,7 +13,7 @@ const local = existsSync(localPath) ? JSON.parse(readFileSync(localPath, 'utf8')
 const env = process.env;
 
 export const sftp = {
-  host: env.MC_SFTP_HOST || local.host || 'eu-de-p59-a6-cg.kineticpanel.net',
+  host: env.MC_SFTP_HOST || local.host || 'mc03.space-node.net',
   port: env.MC_SFTP_PORT || local.port || '2022',
   user: env.MC_SFTP_USER || local.user,
   key: env.MC_SFTP_KEY_FILE || local.keyFile || join(homedir(), '.ssh', 'id_ed25519'),

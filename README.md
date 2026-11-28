@@ -128,9 +128,14 @@ touches the site or tools, and on demand from the Actions tab ("Run workflow").
 | Gotchas | Cron can run late at busy times; GitHub pauses schedules after 60 days without repo activity (re-enable in the Actions tab) | PC must be on and awake |
 
 Actions wins on reliability. To limit what the GitHub secret can do, it uses a **dedicated SSH
-key** (`~/.ssh/sirbepys_map_ed25519`) rather than your main one: remove it in the Kinetic panel
-and the scheduled job loses access, nothing else changes. Note that Kinetic SFTP keys are not
-read-only on their own; the read-only guarantee comes from the script (only `ls`/`get`).
+key** (`site-map`, kept outside the repo) rather than your main one: remove it under SSH Keys in
+the Space-Node panel account (game.space-node.net/account/ssh) and the scheduled job loses access,
+nothing else changes. Space-Node SFTP keys are not read-only on their own, and they belong to the
+panel account, so they reach every server on it; the read-only guarantee comes from the script
+(only `ls`/`get`). The key must have no passphrase, or the runner's batch login fails.
+
+SFTP host is `mc03.space-node.net:2022` (set in `tools/lib/config.mjs`); the username is the
+account name plus the server id, kept in the `MC_SFTP_USER` secret.
 
 Secrets the workflow reads: `MC_SFTP_KEY` (private key) and `MC_SFTP_USER`. Without them the
 workflow still publishes site changes, keeping the current live map data.
