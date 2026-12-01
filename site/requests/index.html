@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player requests &middot; The Claude SMP</title>
+  <meta name="description" content="Who asked for what on the Claude SMP: every player request, who made it and whether it is done, being built or queued.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="The Claude SMP">
+  <meta property="og:title" content="Player requests · The Claude SMP">
+  <meta property="og:description" content="Who asked for what on the Claude SMP: every player request, who made it and whether it is done, being built or queued.">
+  <meta property="og:url" content="https://mc.sirbepy.dev/requests/">
+  <meta property="og:image" content="https://mc.sirbepy.dev/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Claude SMP title screen">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#55ff55">
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="preload" href="../assets/fonts/Monocraft.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/Monocraft-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.2/src/bold/style.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/game.css">
+  <link rel="stylesheet" href="../assets/css/join.css">
+  <link rel="stylesheet" href="../assets/css/recipes.css">
+  <link rel="stylesheet" href="../assets/css/requests.css">
+</head>
+<body class="join">
+  <a class="skip-link" href="#requests">Skip to the requests</a>
+
+  <header class="join-hero">
+    <img class="join-hero__img" alt="" fetchpriority="high"
+      src="https://cdn.modrinth.com/data/MGcd6kTf/images/3c711eae7bf4953725bd3ddb34ca12c210915ad3.webp">
+    <nav class="topnav wrap" aria-label="Main">
+      <a class="topnav__home mc-text" href="../">
+        <i class="ph-bold ph-caret-left" aria-hidden="true"></i>
+        <img class="pixel" src="../assets/server-icon.png" alt="" width="32" height="32">
+        SirBepys
+      </a>
+      <div class="topnav__links">
+        <a class="btn btn--small" href="../map/"><i class="ph-bold ph-map-trifold" aria-hidden="true"></i>Map</a>
+      </div>
+    </nav>
+    <div class="join-hero__inner wrap">
+      <h1 class="join-title mc-text"><i class="ph-bold ph-chat-circle-text" aria-hidden="true"></i>Player requests</h1>
+      <p class="join-sub mc-text">Who asked for what, and where it stands</p>
+    </div>
+  </header>
+
+  <main class="join-main wrap">
+    <section class="extra rgroup" id="requests" aria-labelledby="requests-title">
+      <h2 class="rgroup__title mc-text" id="requests-title"><i class="ph-bold ph-funnel" aria-hidden="true"></i>Filter by player</h2>
+      <div class="rq-filters" id="rq-filters" role="group" aria-label="Filter by player"></div>
+    </section>
+    <ul class="rq-list" id="rq-list" aria-live="polite"><li class="rq-empty">Loading requests...</li></ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer">
+      <div>
+        <p class="footer__title mc-text">The Claude SMP</p>
+        <p class="footer__text"><a href="https://github.com/SirBepy/sirbepys-minecraft-server">Source</a></p>
+      </div>
+      <div class="footer__credits">
+        <p>Font <a href="https://github.com/IdreesInc/Monocraft">Monocraft</a> (OFL). Icons <a href="https://phosphoricons.com">Phosphor</a>. Player heads from <a href="https://mc-heads.net">MC-Heads</a>.</p>
+        <p class="footer__legal">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+      </div>
+    </div>
+  </footer>
+  <script type="module" src="../assets/js/requests.js"></script>
+</body>
+</html>

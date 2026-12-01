@@ -1,0 +1,7 @@
+[
+  {"who": "Neo", "what": "A link to the new talent tree mod, as a single mod jar download", "date": "2026-11-30", "status": "done", "kind": "Download"},
+  {"who": "CoffiebagSupreme", "what": "Debt shown in /balance instead of a separate /debt command", "date": "2026-11-30", "status": "queued", "kind": "Economy"},
+  {"who": "CoffiebagSupreme", "what": "Sell all of the same item at once from market signs", "date": "2026-11-30", "status": "queued", "kind": "Economy"},
+  {"who": "CoffiebagSupreme", "what": "Almanac wish reset and grant", "date": "2026-11-30", "status": "queued", "kind": "Dragon Balls"},
+  {"who": "Neo", "what": "Quest text on the Guild board no longer cut off", "date": "2026-11-28", "status": "done", "kind": "Talent tree"}
+]

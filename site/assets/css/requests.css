@@ -1,0 +1,23 @@
+/* Player requests page: filter chips plus one row per request. */
+.rq-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.rq-chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+  font: inherit; font-size: 13px; color: #fff; cursor: pointer;
+  background: rgba(0, 0, 0, .55); border: 2px solid #555;
+}
+.rq-chip:hover { border-color: #aaa; }
+.rq-chip[aria-pressed="true"] { border-color: #55ff55; color: #55ff55; }
+.rq-chip img { width: 24px; height: 24px; image-rendering: pixelated; }
+.rq-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.rq { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; }
+.rq[hidden] { display: none; }
+.rq img { width: 40px; height: 40px; image-rendering: pixelated; }
+.rq__who { font-size: 14px; color: #fff; }
+.rq__what { font-size: 16px; margin: 2px 0; }
+.rq__meta { font-size: 13px; color: var(--mc-gray, #aaa); }
+.rq__status { font-size: 13px; padding: 4px 10px; border: 2px solid; white-space: nowrap; }
+.rq__status--done { color: #55ff55; }
+.rq__status--building { color: #ffaa00; }
+.rq__status--queued { color: #aaa; }
+.rq-empty { color: var(--mc-gray, #aaa); }
+@media (max-width: 560px) { .rq { grid-template-columns: auto 1fr; } .rq__status { grid-column: 1 / -1; justify-self: start; } }
