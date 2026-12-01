@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "Claude SMP",
+  "version": "1.9.7",
+  "files": [
+    {
+      "path": "mods/classes-tree-1.1.0.jar",
+      "url": "https://mc.sirbepy.dev/downloads/classes-tree-1.1.0.jar",
+      "sha256": "3cf9137e5b3f0c9231b0c39461c404ab074ea591dd2bc9b244a5e9de8574c256",
+      "size": 152940
+    }
+  ],
+  "remove": [
+    "mods/classes-tree-*.jar"
+  ]
+}
