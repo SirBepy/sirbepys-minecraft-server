@@ -202,7 +202,8 @@ body::before {
   font-size: 18px;
 }
 
-.hero__menu .btn:first-child {
+.hero__menu .btn:first-child,
+.hero__menu .btn:last-child:nth-child(even) {
   grid-column: 1 / -1;
 }
 
