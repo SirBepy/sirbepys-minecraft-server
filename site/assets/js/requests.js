@@ -1,4 +1,4 @@
-// Renders data/requests.json (newest first) with one filter chip per player.
+// Renders requests/requests.json (newest first) with one filter chip per player.
 const list = document.getElementById('rq-list');
 const filters = document.getElementById('rq-filters');
 const LABEL = { done: 'Done', building: 'Building', queued: 'Queued' };
