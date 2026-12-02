@@ -1,4 +1,7 @@
 [
+  {"who": "CoffiebagSupreme", "what": "Fishing can catch every custom enchant book the table cannot give", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "CoffiebagSupreme", "what": "Farming XP raised to x1.5", "date": "2026-12-02", "status": "done", "kind": "Economy"},
+  {"who": "CoffiebagSupreme", "what": "Farmer stall pays 25% more for sold goods", "date": "2026-12-02", "status": "done", "kind": "Economy"},
   {"who": "ImMijo", "what": "Register and spawn-proof the Overgrown Sentinel arena (live)", "date": "2026-12-02", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Stop mobs spawning inside Guardian arenas (live)", "date": "2026-12-02", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Register and spawn-proof the Overgrown Sentinel arena", "date": "2026-12-02", "status": "building", "kind": "Other"},
