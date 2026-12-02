@@ -2,6 +2,8 @@
   "schema": 1,
   "name": "Claude SMP",
   "version": "1.9.7",
+  "minecraft": "26.3",
+  "loader": "fabric",
   "files": [
     {
       "path": "mods/classes-tree-1.1.0.jar",
