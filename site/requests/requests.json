@@ -1,4 +1,9 @@
 [
+  {"who": "ImMijo", "what": "Register and spawn-proof the Overgrown Sentinel arena (live)", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Stop mobs spawning inside Guardian arenas (live)", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Register and spawn-proof the Overgrown Sentinel arena", "date": "2026-12-02", "status": "building", "kind": "Other"},
+  {"who": "ImMijo", "what": "Remove a trial spawner from the Nether arena", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Stop mobs spawning inside Guardian arenas", "date": "2026-12-02", "status": "building", "kind": "Other"},
   {"who": "Neo", "what": "A link to the new talent tree mod, as a single mod jar download", "date": "2026-11-30", "status": "done", "kind": "Download"},
   {"who": "CoffiebagSupreme", "what": "Debt shown in /balance instead of a separate /debt command", "date": "2026-11-30", "status": "queued", "kind": "Economy"},
   {"who": "CoffiebagSupreme", "what": "Sell all of the same item at once from market signs", "date": "2026-11-30", "status": "queued", "kind": "Economy"},
