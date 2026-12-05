@@ -1,0 +1,19 @@
+[
+  {"who": "ImMijo", "what": "The Guardian Chronicles reveal where the hunted Guardian rises", "date": "2026-12-03", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "The empty Chronicle journal points to the Guild, not spawn", "date": "2026-12-03", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Place the Chronicler in the Adventurers Guild", "date": "2026-12-03", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Register and spawn-proof the Void Sovereign arena in the End", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "CoffiebagSupreme", "what": "Fishing can catch every custom enchant book the table cannot give", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "CoffiebagSupreme", "what": "Farming XP raised to x1.5", "date": "2026-12-02", "status": "done", "kind": "Economy"},
+  {"who": "CoffiebagSupreme", "what": "Farmer stall pays 25% more for sold goods", "date": "2026-12-02", "status": "done", "kind": "Economy"},
+  {"who": "ImMijo", "what": "Register and spawn-proof the Overgrown Sentinel arena (live)", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Stop mobs spawning inside Guardian arenas (live)", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Register and spawn-proof the Overgrown Sentinel arena", "date": "2026-12-02", "status": "building", "kind": "Other"},
+  {"who": "ImMijo", "what": "Remove a trial spawner from the Nether arena", "date": "2026-12-02", "status": "done", "kind": "Other"},
+  {"who": "ImMijo", "what": "Stop mobs spawning inside Guardian arenas", "date": "2026-12-02", "status": "building", "kind": "Other"},
+  {"who": "Neo", "what": "A link to the new talent tree mod, as a single mod jar download", "date": "2026-11-30", "status": "done", "kind": "Download"},
+  {"who": "CoffiebagSupreme", "what": "Debt shown in /balance instead of a separate /debt command", "date": "2026-11-30", "status": "queued", "kind": "Economy"},
+  {"who": "CoffiebagSupreme", "what": "Sell all of the same item at once from market signs", "date": "2026-11-30", "status": "queued", "kind": "Economy"},
+  {"who": "CoffiebagSupreme", "what": "Almanac wish reset and grant", "date": "2026-11-30", "status": "queued", "kind": "Dragon Balls"},
+  {"who": "Neo", "what": "Quest text on the Guild board no longer cut off", "date": "2026-11-28", "status": "done", "kind": "Talent tree"}
+]
