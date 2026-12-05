@@ -1,4 +1,5 @@
 [
+  {"who": "SirBepy", "what": "Guardian arenas no longer lock you in: walk or teleport out any time", "date": "2026-12-05", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Made all three Guardian bosses stronger: 3x health and 2x damage on every tier", "date": "2026-12-05", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Teleport to his grave after the Wither fight", "date": "2026-12-04", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Turn off the Wither teleporting to players it cannot see, and refund the removed Wither's summon items (teleport goes off at the next restart)", "date": "2026-12-04", "status": "done", "kind": "Other"},
