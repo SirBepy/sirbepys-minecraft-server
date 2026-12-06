@@ -1,4 +1,5 @@
 [
+  {"who": "ImMijo", "what": "Boss arenas show their name as a title when you enter", "date": "2026-12-06", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Guardian arenas protected: no breaking/placing blocks inside, explosions spare them", "date": "2026-12-06", "status": "done", "kind": "Other"},
   {"who": "SirBepy", "what": "Guardian arenas no longer lock you in: walk or teleport out any time", "date": "2026-12-05", "status": "done", "kind": "Other"},
   {"who": "ImMijo", "what": "Made all three Guardian bosses stronger: 3x health and 2x damage on every tier", "date": "2026-12-05", "status": "done", "kind": "Other"},
