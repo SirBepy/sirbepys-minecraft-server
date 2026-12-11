@@ -19,7 +19,11 @@ void main() {
 // A face seen almost edge-on is under a pixel thick and rasterises as a dotted sliver floating
 // beside the model (the skin's outer layer and the armor's rim at eye level), so those fragments go.
 const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos; varying vec3 vNrm;
 uniform sampler2D uTex; uniform float uUseTex;
 void main() {

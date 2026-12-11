@@ -82,6 +82,14 @@ test('pack writes VERT floats for 6 vertices per face with the game-style shade'
   assert.ok(growth('rarm') < 0.3 && growth('head') > 0.45);
 });
 
+test('textured faces sample inside their texture region, never on a texel border', () => {
+  // On the border a NEAREST lookup bleeds into the neighbouring opaque row and draws dotted outlines on empty faces.
+  const onBorder = (f) => f.uv.some(([u, v]) => Number.isInteger(+(u * 64).toFixed(6)) || Number.isInteger(+(v * 32).toFixed(6)));
+  const faces = armorFaces(DEFAULT_SPEC).filter((f) => f.uv);
+  assert.ok(faces.length > 0);
+  assert.deepEqual(faces.filter(onBorder).length, 0);
+});
+
 test('colours: hex <-> rgb and the spec palette tint the right materials', () => {
   assert.deepEqual(hexToRgb('#7a1f24'), [122, 31, 36]);
   assert.equal(rgbToHex([122, 31, 36]), '#7a1f24');

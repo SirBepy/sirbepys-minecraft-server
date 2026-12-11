@@ -108,6 +108,7 @@ export const BODY_PIVOT = [0, 6, 0];
 // way a painter would; 0.0004 px is far above depth precision at the camera distances used here and
 // far below anything visible.
 export const TIE_BREAK = 0.0004;
+export const UV_INSET = 0.05; // texels
 
 export function headFaces(model, spec) {
   const pal = palette(spec);
@@ -134,7 +135,10 @@ export function texBoxFaces({ min, max, u, v, w, h, d, grow = 0, mirror = false,
   const b = [max[0] + grow, max[1] + grow, max[2] + grow];
   const [x0, y0, z0] = a, [x1, y1, z1] = b;
   const reg = (rx, ry, rw, rh, flip) => {
-    const l = rx / texW, r = (rx + rw) / texW, t = ry / texH, bt = (ry + rh) / texH;
+    // Pulled in by a hair: NEAREST sampling exactly on a region's border can land on the neighbouring
+    // region, and where that one is opaque and this one empty (the top and bottom of armor boxes) the
+    // border shows up as a dotted outline floating around the model.
+    const l = (rx + UV_INSET) / texW, r = (rx + rw - UV_INSET) / texW, t = (ry + UV_INSET) / texH, bt = (ry + rh - UV_INSET) / texH;
     return flip ? [[r, t], [l, t], [l, bt], [r, bt]] : [[l, t], [r, t], [r, bt], [l, bt]];
   };
   const m = mirror;
