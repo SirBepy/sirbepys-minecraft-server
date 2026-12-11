@@ -40,7 +40,11 @@ const roundsUsed = () => Math.max(Number(item.rounds) || 0, pendingN > latestDon
 const approved = () => item.status === 'approved';
 const editable = () => !approved() && sel === latestDone() && sel > 0;
 const claudeSpec = () => cleanSpec(versions.find((v) => v.n === latestDone())?.spec ?? item.claudeSpec);
-const getModel = (id) => { if (!models.has(id)) models.set(id, loadModel(id)); return models.get(id); };
+// A failed load is forgotten so the next call retries instead of replaying the same rejection.
+const getModel = (id) => {
+  if (!models.has(id)) models.set(id, loadModel(id).catch((e) => { models.delete(id); throw e; }));
+  return models.get(id);
+};
 
 function allVersions() {
   const list = [...versions];
@@ -229,7 +233,8 @@ function renderAsk() {
   ap.classList.toggle('btn--green', !has);
   ap.classList.toggle('is-secondary', has);
   sd.classList.toggle('btn--green', has);
-  ap.disabled = done || busy || !latestDone();
+  // Approving while a build is queued would leave the build to fail on an approved item.
+  ap.disabled = done || busy || !latestDone() || anyBuilding();
   sd.disabled = done || busy || left === 0;
   sd.title = left === 0 ? `All ${MAX_ROUNDS} rounds are used` : '';
   $('msg').disabled = done;
