@@ -66,6 +66,14 @@ service cloud.firestore {
       }
     }
 
+    // Public lookup of a player's cosmetics (site/cosmetics/find/). The poller writes one doc per
+    // lowercase player name with name/status/preview only, never an item key, so reading it by exact
+    // name (get) is safe and listing stays off.
+    match /players/{p} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
