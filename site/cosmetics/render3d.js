@@ -6,14 +6,22 @@ import {
 
 const VS = `
 attribute vec3 aPos; attribute vec3 aCol; attribute vec2 aUv; attribute float aShade;
-uniform mat4 uMvp;
-varying vec3 vCol; varying vec2 vUv; varying float vShade;
-void main() { vCol = aCol; vUv = aUv; vShade = aShade; gl_Position = uMvp * vec4(aPos, 1.0); }`;
-const FS = `
+uniform mat4 uView; uniform mat4 uProj;
+varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos;
+void main() {
+  vCol = aCol; vUv = aUv; vShade = aShade;
+  vec4 v = uView * vec4(aPos, 1.0);
+  vPos = v.xyz;
+  gl_Position = uProj * v;
+}`;
+// A face seen almost edge-on is under a pixel thick and rasterises as a dotted sliver floating
+// beside the model (the skin's outer layer and the armor's rim at eye level), so those fragments go.
+const FS = (derivs) => `${derivs ? '#extension GL_OES_standard_derivatives : enable' : ''}
 precision mediump float;
-varying vec3 vCol; varying vec2 vUv; varying float vShade;
+varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos;
 uniform sampler2D uTex; uniform float uUseTex;
 void main() {
+  ${derivs ? 'vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (abs(dot(n, normalize(vPos))) < 0.14) discard;' : ''}
   vec4 t = uUseTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
   if (t.a < 0.5) discard;
   gl_FragColor = vec4(t.rgb * vCol * (0.35 + 0.65 * vShade), 1.0);
@@ -179,7 +187,8 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: preserve });
   if (!gl) return null;
   const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+  const derivs = !!gl.getExtension('OES_standard_derivatives');
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS(derivs)]]) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src); gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
@@ -190,7 +199,7 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   const loc = {
     pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'),
     uv: gl.getAttribLocation(prog, 'aUv'), shade: gl.getAttribLocation(prog, 'aShade'),
-    mvp: gl.getUniformLocation(prog, 'uMvp'), tex: gl.getUniformLocation(prog, 'uTex'), useTex: gl.getUniformLocation(prog, 'uUseTex'),
+    view: gl.getUniformLocation(prog, 'uView'), proj: gl.getUniformLocation(prog, 'uProj'), tex: gl.getUniformLocation(prog, 'uTex'), useTex: gl.getUniformLocation(prog, 'uUseTex'),
   };
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
@@ -266,8 +275,8 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
     const aspect = canvas.width / canvas.height;
     // Keep the subject inside a narrow canvas: widen the distance when the view is portrait.
     const fit = aspect < 1 ? 1 / aspect : 1;
-    const mvp = mul(perspective(0.49, aspect, 8, 500), orbit(yaw, pitch, fr.dist * fit * zoom, fr.target));
-    gl.uniformMatrix4fv(loc.mvp, false, new Float32Array(mvp));
+    gl.uniformMatrix4fv(loc.proj, false, new Float32Array(perspective(0.49, aspect, 8, 500)));
+    gl.uniformMatrix4fv(loc.view, false, new Float32Array(orbit(yaw, pitch, fr.dist * fit * zoom, fr.target)));
     if (showPlayer) bind(groups.skin, skinTex);
     if (groups.solid.n) bind(groups.solid, null);
     if (groups.armor.n) bind(groups.armor, armorTex);
@@ -284,7 +293,7 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       if (pts.size === 1) {
         yaw -= (e.clientX - prev[0]) * 0.011;
-        pitch = Math.max(-0.9, Math.min(1.2, pitch + (e.clientY - prev[1]) * 0.008));
+        pitch = Math.max(-0.9, Math.min(1.2, pitch - (e.clientY - prev[1]) * 0.008));
       } else if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
