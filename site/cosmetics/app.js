@@ -227,6 +227,8 @@ function renderTweaks() {
     document.querySelector(`.cb__sw[data-c="${c}"]`).style.setProperty('--swatch', s[c]);
     document.querySelector(`.cb__row[data-k="${c}"]`).hidden = !shown.includes(c);
   }
+  // A poll can bring a version on another model: an open popover must not keep editing a row that just hid.
+  if (popKey && !shown.includes(popKey)) closePop();
   const ed = editable();
   const diff = ed ? changedKeys(s, claude) : [];
   document.querySelectorAll('.cb__rv').forEach((b) => {

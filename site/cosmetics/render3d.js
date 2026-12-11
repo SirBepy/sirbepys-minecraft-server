@@ -159,6 +159,9 @@ export async function loadSkin(name) {
     if (bmp.height === 32) {
       mirrorLimb(g, 0, 16, 16, 48, 4, 4); // leg
       mirrorLimb(g, 40, 16, 32, 48, 4, 4); // arm
+      // Old skins paint the hat area opaque (background colour); the game ignores it, so a solid slab must not be drawn.
+      const hat = g.getImageData(32, 0, 32, 16).data;
+      if (hat.every((v, i) => i % 4 !== 3 || v === 255)) g.clearRect(32, 0, 32, 16);
       return { canvas: c, slim: false };
     }
     // The slim model leaves the arm's last front column empty.
