@@ -49,6 +49,7 @@ test('safeUrl only lets https and site-relative links through', () => {
   assert.equal(safeUrl('javascript:alert(1)'), '');
   assert.equal(safeUrl('data:image/png;base64,AAAA'), '');
   assert.equal(safeUrl('//evil.example/x'), '');
+  assert.equal(safeUrl('/\\evil.example/x'), '');
   assert.equal(safeUrl('http://insecure.example/x'), '');
   assert.equal(safeUrl(undefined), '');
 });

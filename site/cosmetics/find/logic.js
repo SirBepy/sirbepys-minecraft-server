@@ -26,10 +26,14 @@ function dec(v) {
   return null;
 }
 
-/** http(s) or same-site relative only: a stored previewUrl never becomes a javascript: or data: link. */
+/**
+ * https or same-site relative only: a stored previewUrl never becomes a javascript: or data: link.
+ * A backslash is refused anywhere because browsers read "/\host" as the protocol-relative "//host".
+ */
 export function safeUrl(u) {
   if (typeof u !== 'string') return '';
   const s = u.trim();
+  if (s.includes('\\')) return '';
   return /^https:\/\//i.test(s) || /^\/(?!\/)/.test(s) ? s : '';
 }
 
