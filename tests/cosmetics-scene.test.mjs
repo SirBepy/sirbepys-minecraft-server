@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_SPEC } from '../site/cosmetics/logic.js';
 import {
-  VERT, armorFaces, coplanarOverlaps, faceShade, headFaces, hexToRgb, pack, palette, playerFaces, rgbToHex,
+  VERT, armorFaces, coplanarOverlaps, faceShade, headFaces, hexToRgb, pack, palette, playerBoxes, playerFaces, rgbToHex,
 } from '../site/cosmetics/scene.js';
 
 const kabuto = JSON.parse(readFileSync(new URL('../site/cosmetics/models/samurai-kabuto.json', import.meta.url), 'utf8'));
@@ -30,6 +30,29 @@ test('the chestplate layer has no coplanar overlapping faces on the player', () 
   for (const spec of SPECS) {
     assert.deepEqual(coplanarOverlaps([...armorFaces(spec), ...playerFaces()], EPS), []);
   }
+});
+
+test('the player, classic and slim, with outer layers, has no coplanar overlaps and slim arms are narrower', () => {
+  for (const slim of [false, true]) {
+    assert.deepEqual(coplanarOverlaps(playerFaces({ slim }), EPS), []);
+    assert.deepEqual(coplanarOverlaps([...armorFaces(DEFAULT_SPEC), ...playerFaces({ slim })], EPS), []);
+    assert.deepEqual(coplanarOverlaps([...headFaces(kabuto, DEFAULT_SPEC), ...playerFaces({ slim })], EPS), []);
+  }
+  const width = (slim) => {
+    const arm = playerBoxes({ slim }).find((b) => b.name === 'rarm');
+    return arm.max[0] - arm.min[0];
+  };
+  assert.equal(width(false), 4);
+  assert.equal(width(true), 3);
+  assert.equal(playerFaces({ layers: false }).length * 2, playerFaces().length);
+});
+
+test('optional colours reach the palette, and the seam defaults to half of main', () => {
+  const p = palette({ ...DEFAULT_SPEC, main: '#800000', seam: undefined, cord: '#112233', teeth: '#ffffff' });
+  assert.deepEqual(p.dark_seam, [64, 0, 0]);
+  assert.deepEqual(p.cord, [17, 34, 51]);
+  assert.deepEqual(p.teeth, [255, 255, 255]);
+  assert.deepEqual(palette({ ...DEFAULT_SPEC, seam: '#0a0b0c' }).dark_seam, [10, 11, 12]);
 });
 
 test('the checker does flag two coplanar faces (it is not vacuous)', () => {

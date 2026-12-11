@@ -63,11 +63,18 @@ export async function loadModel(id, base = '') {
     const g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(im, 0, 0);
     const [materials] = await Promise.all([fetch(`${base}models/materials.json`).then((r) => r.json())]);
-    return { kind: 'armor', id, map: g.getImageData(0, 0, c.width, c.height), materials };
+    const map = g.getImageData(0, 0, c.width, c.height);
+    const used = new Set();
+    for (let i = 0; i < map.data.length; i += 4) if (map.data[i + 3] >= 128) used.add(materials[Math.round(map.data[i] / 32)]);
+    return { kind: 'armor', id, map, materials, colors: colorKeys(used) };
   }
   const model = await fetch(`${base}models/${id}.json`).then((r) => r.json());
-  return { kind: 'head', id, model };
+  return { kind: 'head', id, model, colors: colorKeys(new Set(model.parts.map((p) => p.m))) };
 }
+
+const MATERIAL_COLOR = { lacquer: 'main', lacquer_hi: 'main', dark_seam: 'seam', gold: 'trim', gold_dark: 'trim', cord: 'cord', teeth: 'teeth' };
+/** The spec colours a model actually shows, so the page only offers swatches that change something. */
+const colorKeys = (materials) => [...new Set([...materials].map((m) => MATERIAL_COLOR[m]).filter(Boolean))];
 
 /** The armor sheet recoloured from the material map with the spec's palette. */
 function armorCanvas(model, spec) {
@@ -113,6 +120,52 @@ function skinCanvas() {
     R(PANTS, x, y + 4, 16, 12); R(PANTS, x + 4, y, 8, 4); R(SHOE, x, y + 14, 16, 2); R(SHOE, x + 8, y, 4, 4);
   }
   return c;
+}
+
+// ---------- a real player's skin ----------
+
+const SKIN_URL = (name) => `https://mc-heads.net/skin/${encodeURIComponent(name)}`; // the site's own skin/avatar host
+
+/** Old 64x32 skins have no left limbs: mirror the right ones in, face by face, into the 64x64 layout. */
+function mirrorLimb(g, sx, sy, dx, dy, w, d) {
+  const flip = (x, y, dX, dY, rw, rh) => {
+    g.save();
+    g.translate(dX + rw, dY);
+    g.scale(-1, 1);
+    g.drawImage(g.canvas, x, y, rw, rh, 0, 0, rw, rh);
+    g.restore();
+  };
+  const h = 12;
+  flip(sx + d, sy, dx + d, dy, w, d); // top
+  flip(sx + d + w, sy, dx + d + w, dy, w, d); // bottom
+  flip(sx, sy + d, dx + d + w, dy + d, d, h); // right face becomes the left face
+  flip(sx + d, sy + d, dx + d, dy + d, w, h); // front
+  flip(sx + d + w, sy + d, dx, dy + d, d, h); // left face becomes the right face
+  flip(sx + d * 2 + w, sy + d, dx + d * 2 + w, dy + d, w, h); // back
+}
+
+/** Fetches a player's skin by name: {canvas 64x64, slim}, or null when it cannot be had. */
+export async function loadSkin(name) {
+  if (!name) return null;
+  try {
+    const r = await fetch(SKIN_URL(name), { mode: 'cors' });
+    if (!r.ok) return null;
+    const bmp = await createImageBitmap(await r.blob());
+    if (bmp.width !== 64 || (bmp.height !== 64 && bmp.height !== 32)) return null;
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0);
+    if (bmp.height === 32) {
+      mirrorLimb(g, 0, 16, 16, 48, 4, 4); // leg
+      mirrorLimb(g, 40, 16, 32, 48, 4, 4); // arm
+      return { canvas: c, slim: false };
+    }
+    // The slim model leaves the arm's last front column empty.
+    const col = g.getImageData(47, 20, 1, 12).data;
+    const slim = [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47].every((i) => col[i] === 0);
+    return { canvas: c, slim };
+  } catch { return null; }
 }
 
 /**
@@ -253,6 +306,12 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
     setModel(m) { model = m; rebuild(); schedule(); },
     setSpec(s) { spec = s; rebuild(); schedule(); },
     setPlayer(on) { showPlayer = on; schedule(); },
+    /** A real skin ({canvas, slim} from loadSkin), or null for the plain default player. */
+    setSkin(skin) {
+      upload(skinTex, skin ? skin.canvas : skinCanvas());
+      fill(groups.skin, playerFaces({ slim: !!skin?.slim }));
+      schedule();
+    },
     setCamera({ yaw: y, pitch: p, zoom: z }) { if (y !== undefined) yaw = y; if (p !== undefined) pitch = p; if (z !== undefined) zoom = z; schedule(); },
     get camera() { return { yaw, pitch, zoom }; },
     /** Synchronous redraw, so a thumbnail can be copied right after. */

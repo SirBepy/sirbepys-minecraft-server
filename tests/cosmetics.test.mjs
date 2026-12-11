@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  DEFAULT_SPEC, MAX_IMAGE_CHARS, MAX_ROUNDS, MAX_TOTAL_CHARS, RECOMMENDED_ROUNDS, changedKeys, cleanSpec, createHistory,
-  dropNoopStep, fitSize, hexToHsv, hsvToHex, isFirstBuild, modelFor, normalizeHex, parseKey, roundsLeft, sortVersions,
+  COLOR_KEYS, DEFAULT_SPEC, MAX_IMAGE_CHARS, MAX_ROUNDS, MAX_TOTAL_CHARS, RECOMMENDED_ROUNDS, changedKeys, cleanSpec, createHistory,
+  dropNoopStep, fitSize, hexToHsv, hsvToHex, isFirstBuild, modelFor, normalizeHex, parseKey, roundsLeft, seamOf, sortVersions,
   validateRequest,
 } from '../site/cosmetics/logic.js';
 
@@ -20,8 +20,22 @@ test('normalizeHex accepts short, bare and uppercase colours and rejects junk', 
 
 test('cleanSpec clamps ranges and falls back for bad colours', () => {
   const s = cleanSpec({ size: 500, h: -99, t: 'x', main: 'nope', trim: '#fff' });
-  assert.deepEqual(s, { size: 150, h: -20, t: 0, main: DEFAULT_SPEC.main, trim: '#ffffff' });
+  assert.deepEqual(s, { ...DEFAULT_SPEC, size: 150, h: -20, t: 0, trim: '#ffffff' });
   assert.deepEqual(cleanSpec(null), DEFAULT_SPEC);
+});
+
+test('cleanSpec fills the optional colours, and a spec without a seam gets half its own main', () => {
+  assert.equal(seamOf(DEFAULT_SPEC.main), DEFAULT_SPEC.seam);
+  assert.equal(seamOf('#1a1a1f'), '#0d0d10');
+  // An item stored before seam/cord/teeth existed: its own dark main, not the default red's seam.
+  const old = cleanSpec({ size: 100, h: 0, t: 0, main: '#1a1a1f', trim: '#d4af37' });
+  assert.equal(old.seam, '#0d0d10');
+  assert.equal(old.cord, DEFAULT_SPEC.cord);
+  assert.equal(old.teeth, DEFAULT_SPEC.teeth);
+  // Tweaks that never saved a seam follow Claude's pick rather than recomputing it.
+  assert.equal(cleanSpec({ main: '#ffffff' }, { ...old }).seam, old.seam);
+  assert.equal(cleanSpec({ seam: '#abc' }).seam, '#aabbcc');
+  assert.deepEqual(COLOR_KEYS, ['main', 'trim', 'seam', 'cord', 'teeth']);
 });
 
 test('changedKeys lists only properties that differ from Claude\'s pick', () => {
@@ -164,6 +178,13 @@ test('sortVersions puts the newest first', () => {
 
 // The client lets Approve through at 8 of 8 rounds (validateRequest above), so the rules'
 // round cap must not reject the approve request. There is no rules emulator in this repo.
+test('firestore rules: a spec needs the five core keys and allows exactly the optional colours', () => {
+  const rules = readFileSync(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
+  assert.match(rules, /hasAll\(\['size', 'h', 't', 'main', 'trim'\]\)/);
+  assert.match(rules, /hasOnly\(\['size', 'h', 't', 'main', 'trim', 'seam', 'cord', 'teeth'\]\)/);
+  for (const k of COLOR_KEYS.filter((c) => !['main', 'trim'].includes(c))) assert.match(rules, new RegExp(`optHex\\(s, '${k}'\\)`));
+});
+
 test('firestore rules: the round cap matches MAX_ROUNDS and exempts the approve request', () => {
   const rules = readFileSync(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
   assert.match(rules, new RegExp(`get\\('approve', false\\) == true\\s*\\|\\|[^;]*\\.data\\.rounds < ${MAX_ROUNDS}\\b`));

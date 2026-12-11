@@ -98,6 +98,7 @@
 .cb__row output { color: var(--mc-yellow); font-weight: 700; min-width: 3ch; text-align: right; }
 .cb__row input[type='range'] { grid-column: 1 / -1; width: 100%; margin: 0; }
 .cb__row--color { grid-template-columns: 1fr auto auto; }
+.cb__row[hidden] { display: none; }
 .cb__rv {
   display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; font-size: 15px;
   color: var(--mc-gold); background: none; border: 0; cursor: pointer;

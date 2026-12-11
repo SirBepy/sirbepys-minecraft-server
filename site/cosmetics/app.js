@@ -1,7 +1,7 @@
-import { createViewer, loadModel } from './render3d.js';
+import { createViewer, loadModel, loadSkin } from './render3d.js';
 import { createStore, isMock } from './store.js';
 import {
-  DEFAULT_SPEC, MAX_IMAGES, MAX_ROUNDS, RECOMMENDED_ROUNDS, changedKeys, cleanSpec, createHistory, dropNoopStep,
+  COLOR_KEYS, DEFAULT_SPEC, MAX_IMAGES, MAX_ROUNDS, RECOMMENDED_ROUNDS, changedKeys, cleanSpec, createHistory, dropNoopStep,
   fitSize, hexToHsv, hsvToHex, modelFor, normalizeHex, parseKey, roundsLeft, sameSpec, sortVersions, validateRequest,
 } from './logic.js';
 
@@ -9,8 +9,12 @@ const $ = (id) => document.getElementById(id);
 const PRESETS = {
   main: ['#1a1a1f', '#7a1f24', '#1f3a7a', '#2a2a2e', '#3f7a2a', '#e8e4da'],
   trim: ['#d4af37', '#f5c35b', '#c0c6cf', '#b86b3a', '#e8e4da', '#7a1f24'],
+  seam: ['#0d0d0f', '#3d1012', '#0f1d3d', '#151517', '#1f3d15', '#74726d'],
+  cord: ['#620a16', '#a01428', '#1a1a1f', '#d4af37', '#e8e4da', '#1f3a7a'],
+  teeth: ['#e8e0c8', '#ffffff', '#c0c6cf', '#d4af37', '#1a1a1f', '#7a1f24'],
 };
-const FMT = { size: (v) => v + '%', h: (v) => (v > 0 ? '+' : '') + v, t: (v) => v + '°', main: (v) => v, trim: (v) => v };
+const FMT = { size: (v) => v + '%', h: (v) => (v > 0 ? '+' : '') + v, t: (v) => v + '°' };
+for (const k of COLOR_KEYS) FMT[k] = (v) => v;
 const POLL_MS = 6000;
 const SAVE_MS = 700;
 
@@ -72,6 +76,7 @@ async function boot() {
   bindControls();
   renderAll();
   schedulePoll();
+  useSkin();
 }
 
 // ---------- polling ----------
@@ -135,6 +140,7 @@ async function thumbUrl(v, spec) {
     if (thumbViewer) thumbViewer.canvas = c;
   }
   if (!thumbViewer) return '';
+  if (thumbViewer.skin !== skin) { thumbViewer.setSkin(skin); thumbViewer.skin = skin; }
   thumbViewer.setModel(model);
   thumbViewer.setSpec(spec);
   thumbViewer.setCamera({ yaw: -0.5, pitch: 0.17, zoom: 0.8 });
@@ -192,8 +198,21 @@ async function showModel(id) {
   shownModel = id;
   try {
     const m = await getModel(id);
-    if (shownModel === id) viewer.setModel(m);
+    if (shownModel === id) { viewer.setModel(m); shownColorKeys = m.colors; renderTweaks(); }
   } catch { shownModel = ''; }
+}
+// Only the colours the shown model really uses get a swatch (the chestplate has no teeth, say).
+let shownColorKeys = null;
+const shownColors = () => shownColorKeys || ['main', 'trim'];
+
+// The item's player's real skin, when it can be fetched; otherwise the plain default player stays.
+let skin = null;
+async function useSkin() {
+  skin = await loadSkin(item.player);
+  if (!skin) return;
+  viewer?.setSkin(skin);
+  thumbCache.clear();
+  renderVersions();
 }
 
 function renderTweaks() {
@@ -203,7 +222,11 @@ function renderTweaks() {
   viewer?.setSpec(s);
   $('size').value = s.size; $('h').value = s.h; $('t').value = s.t;
   $('oSize').textContent = FMT.size(s.size); $('oH').textContent = FMT.h(s.h); $('oT').textContent = FMT.t(s.t);
-  for (const c of ['main', 'trim']) document.querySelector(`.cb__sw[data-c="${c}"]`).style.setProperty('--swatch', s[c]);
+  const shown = shownColors();
+  for (const c of COLOR_KEYS) {
+    document.querySelector(`.cb__sw[data-c="${c}"]`).style.setProperty('--swatch', s[c]);
+    document.querySelector(`.cb__row[data-k="${c}"]`).hidden = !shown.includes(c);
+  }
   const ed = editable();
   const diff = ed ? changedKeys(s, claude) : [];
   document.querySelectorAll('.cb__rv').forEach((b) => {

@@ -63,7 +63,7 @@ def chest(variant):
                     name = fn(variant, x, y)
                     sx, sy = x0 + x, y0 + y
                     if name == "dark_seam":
-                        f = 0.5
+                        f = 1.0  # the page's seam colour is the displayed colour; its default is half of main
                     else:
                         f = (1.0, 0.95, 1.05, 0.98)[(sx * 7 + sy * 13 + sx * sy) % 4]
                         if name == "cord" and (sx + sy) % 3 == 0:

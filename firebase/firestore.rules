@@ -6,14 +6,21 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // seam, cord and teeth are optional colours: specs stored before they existed stay valid.
+    function optHex(s, k) {
+      return !(k in s) || (s[k] is string && s[k].matches('^#[0-9a-fA-F]{6}$'));
+    }
+
     function validSpec(s) {
       return s is map
-        && s.keys().hasOnly(['size', 'h', 't', 'main', 'trim'])
+        && s.keys().hasAll(['size', 'h', 't', 'main', 'trim'])
+        && s.keys().hasOnly(['size', 'h', 't', 'main', 'trim', 'seam', 'cord', 'teeth'])
         && s.size is number && s.size >= 50 && s.size <= 150
         && s.h is number && s.h >= -20 && s.h <= 20
         && s.t is number && s.t >= -30 && s.t <= 30
         && s.main is string && s.main.matches('^#[0-9a-fA-F]{6}$')
-        && s.trim is string && s.trim.matches('^#[0-9a-fA-F]{6}$');
+        && s.trim is string && s.trim.matches('^#[0-9a-fA-F]{6}$')
+        && optHex(s, 'seam') && optHex(s, 'cord') && optHex(s, 'teeth');
     }
 
     // An image is a data URL under 180000 chars. Indexed because rules cannot loop.

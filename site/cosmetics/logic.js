@@ -16,7 +16,17 @@ export const RANGES = {
   t: { min: -30, max: 30 },
 };
 
-export const DEFAULT_SPEC = { size: 100, h: 0, t: 0, main: '#7a1f24', trim: '#f5c35b' };
+// main/trim are the two big colour families; cord (silk lacing) and teeth are the small fixed ones.
+// firestore.rules requires the first five and allows cord/teeth as optional extras, so items stored
+// before those two existed stay valid.
+export const COLOR_KEYS = ['main', 'trim', 'seam', 'cord', 'teeth'];
+export const DEFAULT_SPEC = { size: 100, h: 0, t: 0, main: '#7a1f24', trim: '#f5c35b', seam: '#3d1012', cord: '#620a16', teeth: '#e8e0c8' };
+
+/** Half brightness: what the dark seams between the lacquer plates look like until they are set. */
+export function seamOf(main) {
+  const n = parseInt(main.slice(1), 16);
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round((c & 255) / 2).toString(16).padStart(2, '0')).join('');
+}
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -39,7 +49,9 @@ export function cleanSpec(spec, base = DEFAULT_SPEC) {
     const n = Number(s[k]);
     out[k] = Number.isFinite(n) ? Math.round(clamp(n, RANGES[k].min, RANGES[k].max)) : base[k];
   }
-  for (const k of ['main', 'trim']) out[k] = normalizeHex(s[k]) || base[k];
+  for (const k of COLOR_KEYS) if (k !== 'seam') out[k] = normalizeHex(s[k]) || base[k] || DEFAULT_SPEC[k];
+  // A spec that never set the seam colour gets half its own main, not the default red's.
+  out.seam = normalizeHex(s.seam) || (base !== DEFAULT_SPEC && normalizeHex(base.seam)) || seamOf(out.main);
   return out;
 }
 

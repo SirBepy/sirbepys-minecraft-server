@@ -39,9 +39,9 @@ export function palette(spec) {
     lacquer_hi: main.map((c) => clamp255(c * 1.3 + 14)),
     gold: trim,
     gold_dark: trim.map((c) => clamp255(c * 0.72)),
-    cord: [98, 10, 22],
-    teeth: [232, 224, 200],
-    dark_seam: main.map((c) => clamp255(c * 0.5)),
+    cord: hexToRgb(spec.cord || '#620a16'),
+    teeth: hexToRgb(spec.teeth || '#e8e0c8'),
+    dark_seam: hexToRgb(spec.seam || rgbToHex(main.map((c) => clamp255(c * 0.5)))),
   };
 }
 
@@ -149,18 +149,32 @@ export function texBoxFaces({ min, max, u, v, w, h, d, grow = 0, mirror = false,
   return faces.map((f) => ({ pts: f.p.map((p) => toWorld(xf(p))), n: dirToWorld(xf, f.n), uv: f.uv, tag }));
 }
 
-const PLAYER = [
-  { name: 'head', min: [-4, -8, -4], max: [4, 0, 4], u: 0, v: 0, w: 8, h: 8, d: 8 },
-  { name: 'body', min: [-4, 0, -2], max: [4, 12, 2], u: 16, v: 16, w: 8, h: 12, d: 4 },
-  { name: 'rarm', min: [-8, 0, -2], max: [-4, 12, 2], u: 40, v: 16, w: 4, h: 12, d: 4 },
-  { name: 'larm', min: [4, 0, -2], max: [8, 12, 2], u: 32, v: 48, w: 4, h: 12, d: 4 },
-  { name: 'rleg', min: [-4, 12, -2], max: [0, 24, 2], u: 0, v: 16, w: 4, h: 12, d: 4 },
-  { name: 'lleg', min: [0, 12, -2], max: [4, 24, 2], u: 16, v: 48, w: 4, h: 12, d: 4 },
-];
-export const PLAYER_BOXES = PLAYER;
+/**
+ * The player's six boxes on the 64x64 skin layout. `slim` is the 3 px arm model (Alex); `layer2` is the
+ * outer layer (hat, jacket, sleeves, pants), which the skin paints on its own rows.
+ */
+export function playerBoxes({ slim = false, layer2 = false } = {}) {
+  const aw = slim ? 3 : 4;
+  const base = [
+    { name: 'head', min: [-4, -8, -4], max: [4, 0, 4], u: 0, v: 0, w: 8, h: 8, d: 8 },
+    { name: 'body', min: [-4, 0, -2], max: [4, 12, 2], u: 16, v: 16, w: 8, h: 12, d: 4 },
+    { name: 'rarm', min: [-4 - aw, 0, -2], max: [-4, 12, 2], u: 40, v: 16, w: aw, h: 12, d: 4 },
+    { name: 'larm', min: [4, 0, -2], max: [4 + aw, 12, 2], u: 32, v: 48, w: aw, h: 12, d: 4 },
+    { name: 'rleg', min: [-4, 12, -2], max: [0, 24, 2], u: 0, v: 16, w: 4, h: 12, d: 4 },
+    { name: 'lleg', min: [0, 12, -2], max: [4, 24, 2], u: 16, v: 48, w: 4, h: 12, d: 4 },
+  ];
+  if (!layer2) return base;
+  // Outer-layer texture origins; the geometry is the same box grown by half a texel. Neighbouring
+  // layers (jacket and sleeves, the two legs) share planes where they meet, so each grows a hair more
+  // than the one before, like the helmet's parts.
+  const uv2 = { head: [32, 0], body: [16, 32], rarm: [40, 32], larm: [48, 48], rleg: [0, 32], lleg: [0, 48] };
+  return base.map((b, i) => ({ ...b, name: b.name + '2', u: uv2[b.name][0], v: uv2[b.name][1], grow: 0.5 + (i + 1) * TIE_BREAK }));
+}
+export const PLAYER_BOXES = playerBoxes();
 
-export function playerFaces() {
-  return PLAYER.flatMap((b) => texBoxFaces({ ...b, texW: 64, texH: 64, tag: 'skin:' + b.name }));
+export function playerFaces({ slim = false, layers = true } = {}) {
+  const boxes = [...playerBoxes({ slim }), ...(layers ? playerBoxes({ slim, layer2: true }) : [])];
+  return boxes.flatMap((b) => texBoxFaces({ ...b, texW: 64, texH: 64, tag: 'skin:' + b.name }));
 }
 
 /** The worn chestplate layer: body and both arms, 1 px outside the skin (vanilla's armor inflate). */
