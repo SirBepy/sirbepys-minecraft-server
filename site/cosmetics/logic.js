@@ -16,7 +16,6 @@ export const RANGES = {
 export const DEFAULT_SPEC = { size: 100, h: 0, t: 0, main: '#7a1f24', trim: '#f5c35b' };
 
 const HEX = /^#[0-9a-f]{6}$/i;
-export const isHex = (v) => typeof v === 'string' && HEX.test(v);
 
 /** Expands #abc, adds a missing #, lowercases. Returns null when it is not a colour. */
 export function normalizeHex(v) {
@@ -141,7 +140,7 @@ export function newId() {
   return [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Orders versions newest first and marks which one is still building. */
+/** Orders versions newest first. */
 export function sortVersions(list) {
   return [...list].sort((a, b) => b.n - a.n);
 }

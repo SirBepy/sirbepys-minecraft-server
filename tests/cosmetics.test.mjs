@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   DEFAULT_SPEC, MAX_IMAGE_CHARS, MAX_TOTAL_CHARS, changedKeys, cleanSpec, createHistory, dropNoopStep,
   fitSize, normalizeHex, parseKey, roundsLeft, sortVersions, validateRequest,
@@ -133,4 +134,11 @@ test('parseKey only takes plain tokens', () => {
 
 test('sortVersions puts the newest first', () => {
   assert.deepEqual(sortVersions([{ n: 1 }, { n: 3 }, { n: 2 }]).map((v) => v.n), [3, 2, 1]);
+});
+
+// The client lets Approve through at 5 of 5 rounds (validateRequest above), so the rules'
+// round cap must not reject the approve request. There is no rules emulator in this repo.
+test('firestore rules: the round cap exempts the approve request', () => {
+  const rules = readFileSync(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
+  assert.match(rules, /get\('approve', false\) == true\s*\|\|[^;]*\.data\.rounds < 5/);
 });

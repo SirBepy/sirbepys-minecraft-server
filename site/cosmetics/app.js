@@ -2,7 +2,7 @@ import { createViewer } from './render3d.js';
 import { createStore, isMock } from './store.js';
 import {
   DEFAULT_SPEC, MAX_IMAGES, MAX_ROUNDS, changedKeys, cleanSpec, createHistory, dropNoopStep, fitSize,
-  isHex, normalizeHex, parseKey, roundsLeft, sameSpec, sortVersions, validateRequest,
+  normalizeHex,parseKey, roundsLeft, sameSpec, sortVersions, validateRequest,
 } from './logic.js';
 
 const $ = (id) => document.getElementById(id);
