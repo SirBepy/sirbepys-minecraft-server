@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DEFAULT_SPEC } from '../site/cosmetics/logic.js';
+import {
+  VERT, armorFaces, coplanarOverlaps, faceShade, headFaces, hexToRgb, pack, palette, playerFaces, rgbToHex,
+} from '../site/cosmetics/scene.js';
+
+const kabuto = JSON.parse(readFileSync(new URL('../site/cosmetics/models/samurai-kabuto.json', import.meta.url), 'utf8'));
+const materials = JSON.parse(readFileSync(new URL('../site/cosmetics/models/materials.json', import.meta.url), 'utf8'));
+
+// Tie-break growth is 0.0004 px per part, so anything closer than 0.0002 would still flicker.
+const EPS = 0.0002;
+const SPECS = [DEFAULT_SPEC, { size: 140, h: 12, t: 20, main: '#2244aa', trim: '#ffffff' }, { size: 60, h: -20, t: -30, main: '#000000', trim: '#ff00ff' }];
+
+test('the helmet model has parts and every material it names is exported', () => {
+  assert.equal(kabuto.kind, 'head');
+  assert.ok(kabuto.parts.length > 20);
+  for (const p of kabuto.parts) assert.ok(materials.includes(p.m), p.m);
+});
+
+test('the helmet has no coplanar overlapping faces, bare or on the player, at any tweak', () => {
+  for (const spec of SPECS) {
+    assert.deepEqual(coplanarOverlaps(headFaces(kabuto, spec), EPS), []);
+    assert.deepEqual(coplanarOverlaps([...headFaces(kabuto, spec), ...playerFaces()], EPS), []);
+  }
+});
+
+test('the chestplate layer has no coplanar overlapping faces on the player', () => {
+  for (const spec of SPECS) {
+    assert.deepEqual(coplanarOverlaps([...armorFaces(spec), ...playerFaces()], EPS), []);
+  }
+});
+
+test('the checker does flag two coplanar faces (it is not vacuous)', () => {
+  const quad = (tag) => ({ tag, n: [0, 0, 1], pts: [[0, 0, 5], [4, 0, 5], [4, 4, 5], [0, 4, 5]] });
+  assert.equal(coplanarOverlaps([quad('a'), quad('b')], EPS).length, 1);
+  assert.equal(coplanarOverlaps([quad('a'), quad('a')], EPS).length, 0);
+});
+
+test('size and height tweaks move the helmet', () => {
+  const top = (spec) => Math.min(...headFaces(kabuto, spec).flatMap((f) => f.pts.map((p) => p[1])));
+  const maxY = (spec) => Math.max(...headFaces(kabuto, spec).flatMap((f) => f.pts.map((p) => p[1])));
+  assert.ok(maxY({ ...DEFAULT_SPEC, size: 150 }) - top({ ...DEFAULT_SPEC, size: 150 }) > maxY(DEFAULT_SPEC) - top(DEFAULT_SPEC));
+  assert.notEqual(top({ ...DEFAULT_SPEC, h: 10 }), top(DEFAULT_SPEC));
+});
+
+test('pack writes VERT floats for 6 vertices per face with the game-style shade', () => {
+  const faces = playerFaces();
+  const data = pack(faces);
+  assert.equal(data.length, faces.length * 6 * VERT);
+  assert.equal(faceShade([0, 1, 0]), 1);
+  assert.equal(faceShade([0, -1, 0]), 0.5);
+  assert.ok(faceShade([1, 0, 0]) < faceShade([0, 0, 1]));
+  assert.ok(data.every((v) => Number.isFinite(v)));
+});
+
+test('colours: hex <-> rgb and the spec palette tint the right materials', () => {
+  assert.deepEqual(hexToRgb('#7a1f24'), [122, 31, 36]);
+  assert.equal(rgbToHex([122, 31, 36]), '#7a1f24');
+  const a = palette({ ...DEFAULT_SPEC, main: '#ff0000', trim: '#00ff00' });
+  const b = palette({ ...DEFAULT_SPEC, main: '#0000ff', trim: '#00ff00' });
+  assert.notDeepEqual(a.lacquer, b.lacquer);
+  assert.deepEqual(a.gold, b.gold);
+});

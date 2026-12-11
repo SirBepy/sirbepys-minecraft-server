@@ -1,6 +1,9 @@
 // Pure logic for the cosmetic brief builder: no DOM, no network, so node can test it.
 
-export const MAX_ROUNDS = 5;
+// The hard limit on Claude builds per item. Same number as firebase/firestore.rules and the listener's
+// ROUND_CAP (mc_plugins_tag server/deploy/brief-requests.mjs). RECOMMENDED_ROUNDS is only shown as advice.
+export const MAX_ROUNDS = 8;
+export const RECOMMENDED_ROUNDS = 5;
 export const MAX_IMAGES = 5;
 export const MAX_TEXT = 4000;
 // Same numbers as firebase/firestore.rules. Keep both in step.
@@ -144,3 +147,43 @@ export function newId() {
 export function sortVersions(list) {
   return [...list].sort((a, b) => b.n - a.n);
 }
+
+// ---------- colour picker maths ----------
+
+/** '#rrggbb' -> {h:0..360, s:0..1, v:0..1}. */
+export function hexToHsv(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d + 6) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  return { h: h * 60, s: max ? d / max : 0, v: max };
+}
+
+export function hsvToHex({ h, s, v }) {
+  const f = (n) => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+
+// ---------- which model to draw ----------
+
+export const KNOWN_MODELS = ['samurai-kabuto', 'samurai-chestplate-shogun', 'samurai-chestplate-lacing'];
+
+/**
+ * The model id for what is on screen: a version's own `model`, else the item's, else a guess from the
+ * item's name (the listener may not have set one), else the helmet.
+ */
+export function modelFor(item, version) {
+  for (const m of [version?.model, item?.model]) if (KNOWN_MODELS.includes(m)) return m;
+  return /chest|plate|armou?r|cuirass/i.test(item?.name || '') ? 'samurai-chestplate-shogun' : 'samurai-kabuto';
+}
+
+/** True when the item has no finished version yet but one is still being built. */
+export const isFirstBuild = (versions) => versions.length > 0 && versions.every((v) => v.building);

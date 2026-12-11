@@ -1,16 +1,16 @@
-import { createViewer } from './render3d.js';
+import { createViewer, loadModel } from './render3d.js';
 import { createStore, isMock } from './store.js';
 import {
-  DEFAULT_SPEC, MAX_IMAGES, MAX_ROUNDS, changedKeys, cleanSpec, createHistory, dropNoopStep, fitSize,
-  normalizeHex,parseKey, roundsLeft, sameSpec, sortVersions, validateRequest,
+  DEFAULT_SPEC, MAX_IMAGES, MAX_ROUNDS, RECOMMENDED_ROUNDS, changedKeys, cleanSpec, createHistory, dropNoopStep,
+  fitSize, hexToHsv, hsvToHex, modelFor, normalizeHex, parseKey, roundsLeft, sameSpec, sortVersions, validateRequest,
 } from './logic.js';
 
 const $ = (id) => document.getElementById(id);
 const PRESETS = {
-  main: ['#7a1f24', '#1f3a7a', '#2a2a2e', '#3f7a2a', '#e8e4da'],
-  trim: ['#f5c35b', '#c0c6cf', '#b86b3a', '#e8e4da'],
+  main: ['#1a1a1f', '#7a1f24', '#1f3a7a', '#2a2a2e', '#3f7a2a', '#e8e4da'],
+  trim: ['#d4af37', '#f5c35b', '#c0c6cf', '#b86b3a', '#e8e4da', '#7a1f24'],
 };
-const FMT = { size: (v) => v + '%', h: (v) => (v > 0 ? '+' : '') + v, t: (v) => v + '°', main: () => 'color', trim: () => 'color' };
+const FMT = { size: (v) => v + '%', h: (v) => (v > 0 ? '+' : '') + v, t: (v) => v + '°', main: (v) => v, trim: (v) => v };
 const POLL_MS = 6000;
 const SAVE_MS = 700;
 
@@ -31,13 +31,16 @@ let saveTimer = 0;
 let saveChain = Promise.resolve();
 let approveSent = false; // the approve request exists; a retry only needs the status flip
 let editBefore = null;
-let viewer;
+let viewer = null;
+let shownModel = '';
+const models = new Map(); // id -> Promise of loaded model
 
 const latestDone = () => versions.filter((v) => !v.building).reduce((m, v) => Math.max(m, v.n), 0);
 const roundsUsed = () => Math.max(Number(item.rounds) || 0, pendingN > latestDone() ? pendingBase + 1 : 0);
 const approved = () => item.status === 'approved';
 const editable = () => !approved() && sel === latestDone() && sel > 0;
 const claudeSpec = () => cleanSpec(versions.find((v) => v.n === latestDone())?.spec ?? item.claudeSpec);
+const getModel = (id) => { if (!models.has(id)) models.set(id, loadModel(id)); return models.get(id); };
 
 function allVersions() {
   const list = [...versions];
@@ -61,6 +64,7 @@ async function boot() {
   $('title').textContent = item.name || 'Your cosmetic';
   document.title = `${item.name || 'Cosmetic'} · The Claude SMP`;
   viewer = createViewer($('stage'));
+  $('noGl').hidden = !!viewer;
   bindControls();
   renderAll();
   schedulePoll();
@@ -97,16 +101,44 @@ function renderAll() {
   renderTweaks();
   renderAsk();
   $('approved').hidden = !approved();
-  for (const el of document.querySelectorAll('#tweaks input, #tweaks button.cb__sw, #tweaks .cb__sw i')) {
-    el.disabled = !editable();
-  }
-  $('tweaks').querySelector('.cb__ctl').classList.toggle('is-locked', !editable());
+  const ed = editable();
+  for (const el of document.querySelectorAll('#tweaks input, #tweaks .cb__sw')) el.disabled = !ed;
+  $('tweaks').querySelector('.cb__ctl').classList.toggle('is-locked', !ed);
+  if (!ed) closePop();
+  else syncPop();
 }
 
 function currentSpec() {
   if (editable()) return hist.state;
   const v = versions.find((x) => x.n === sel);
   return cleanSpec(v?.spec, claudeSpec());
+}
+
+const selVersion = () => versions.find((v) => v.n === sel);
+
+// One offscreen viewer draws every version thumbnail; results are cached by model + spec.
+const thumbCache = new Map();
+let thumbViewer = null;
+async function thumbUrl(v, spec) {
+  const id = modelFor(item, v);
+  const k = id + JSON.stringify(spec);
+  if (thumbCache.has(k)) return thumbCache.get(k);
+  const model = await getModel(id);
+  if (!thumbViewer) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    thumbViewer = createViewer(c, { interactive: false, preserve: true, fixedSize: true });
+    if (thumbViewer) thumbViewer.canvas = c;
+  }
+  if (!thumbViewer) return '';
+  thumbViewer.setModel(model);
+  thumbViewer.setSpec(spec);
+  thumbViewer.setCamera({ yaw: -0.5, pitch: 0.17, zoom: 0.8 });
+  thumbViewer.drawNow();
+  const url = thumbViewer.canvas.toDataURL();
+  if (thumbCache.size > 80) thumbCache.clear();
+  thumbCache.set(k, url);
+  return url;
 }
 
 function renderVersions() {
@@ -119,14 +151,15 @@ function renderVersions() {
     b.className = 'cb__ver';
     b.setAttribute('aria-current', String(v.n === sel));
     const th = document.createElement('div');
+    th.className = 'cb__thumb';
     if (v.building) {
-      th.className = 'cb__wait';
+      th.classList.add('is-wait');
       th.innerHTML = '<i class="ph-bold ph-hammer"></i>';
     } else {
-      const c = document.createElement('canvas');
-      c.width = c.height = 88;
-      th.append(c);
-      createViewer(c, { interactive: false }).setSpec(cleanSpec(v.n === latestDone() && editable() ? hist.state : v.spec));
+      const img = document.createElement('img');
+      img.alt = '';
+      th.append(img);
+      thumbUrl(v, cleanSpec(v.n === latestDone() && editable() ? hist.state : v.spec, claudeSpec())).then((u) => { if (u) img.src = u; }).catch(() => {});
     }
     const txt = document.createElement('div');
     txt.innerHTML = '<b></b><small></small>';
@@ -137,7 +170,10 @@ function renderVersions() {
     li.append(b);
     ol.append(li);
   }
-  $('roundsNote').textContent = `Rounds used: ${roundsUsed()} of ${MAX_ROUNDS}.`;
+  const used = roundsUsed();
+  const note = $('roundsNote');
+  note.textContent = used >= MAX_ROUNDS ? `All ${MAX_ROUNDS} rounds used` : used > RECOMMENDED_ROUNDS ? `${used} of ${RECOMMENDED_ROUNDS} recommended (max ${MAX_ROUNDS})` : `${used} of ${RECOMMENDED_ROUNDS} recommended`;
+  note.classList.toggle('is-over', used > RECOMMENDED_ROUNDS);
 }
 
 function select(n) {
@@ -147,26 +183,33 @@ function select(n) {
   renderAll();
 }
 
+async function showModel(id) {
+  if (!viewer || id === shownModel) return;
+  shownModel = id;
+  try {
+    const m = await getModel(id);
+    if (shownModel === id) viewer.setModel(m);
+  } catch { shownModel = ''; }
+}
+
 function renderTweaks() {
   const s = currentSpec();
   const claude = claudeSpec();
-  viewer.setSpec(s);
+  showModel(modelFor(item, selVersion()));
+  viewer?.setSpec(s);
   $('size').value = s.size; $('h').value = s.h; $('t').value = s.t;
   $('oSize').textContent = FMT.size(s.size); $('oH').textContent = FMT.h(s.h); $('oT').textContent = FMT.t(s.t);
-  for (const c of ['main', 'trim']) {
-    const box = document.querySelector(`.cb__color[data-c="${c}"]`);
-    box.querySelectorAll('.cb__sw i').forEach((i) => i.setAttribute('aria-pressed', String(i.dataset.c === s[c])));
-    box.querySelector('input[type=color]').value = s[c];
-    const txt = box.querySelector('input[type=text]');
-    if (document.activeElement !== txt) { txt.value = s[c]; txt.classList.remove('bad'); }
-  }
+  for (const c of ['main', 'trim']) document.querySelector(`.cb__sw[data-c="${c}"]`).style.setProperty('--swatch', s[c]);
   const ed = editable();
   const diff = ed ? changedKeys(s, claude) : [];
   document.querySelectorAll('.cb__rv').forEach((b) => {
     const k = b.dataset.k;
     const on = diff.includes(k);
     b.hidden = !on;
-    if (on) b.textContent = `Back to Claude's pick (${FMT[k](claude[k])})`;
+    if (on) {
+      b.dataset.tip = `Back to Claude's pick (${FMT[k](claude[k])})`;
+      b.dataset.tipPos = 'left';
+    }
   });
   $('resetAll').hidden = !(ed && diff.length >= 2);
   $('undo').disabled = !ed || !hist.canUndo;
@@ -174,15 +217,12 @@ function renderTweaks() {
   $('oldNote').hidden = ed || approved() || !sel;
   const building = allVersions().find((v) => v.n === sel)?.building;
   $('building').hidden = !building;
-  const label = sel ? 'v' + sel : '';
-  $('tag').textContent = !ed ? `${label}${approved() ? ', approved' : ', older version'}` : diff.length ? `${label} with ${diff.length} of your tweaks` : `${label}, Claude's version`;
 }
 
 function renderAsk() {
   const left = roundsLeft(roundsUsed());
   const has = !!($('msg').value.trim() || images.length);
   const done = approved();
-  $('rounds').textContent = `Rounds used: ${roundsUsed()} of ${MAX_ROUNDS}`;
   const ap = $('approve'), sd = $('send');
   ap.textContent = sel ? `Approve v${latestDone() || sel}` : 'Approve';
   sd.hidden = !has;
@@ -218,42 +258,109 @@ function dragEnd() {
   afterEdit();
 }
 
+// ---------- colour popover ----------
+const pop = $('pop');
+let popKey = null;
+let popHsv = { h: 0, s: 0, v: 0 };
+
+function openPop(c) {
+  if (!editable()) return;
+  popKey = c;
+  popPresets();
+  const sw = document.querySelector(`.cb__sw[data-c="${c}"]`);
+  document.querySelectorAll('.cb__sw').forEach((b) => b.setAttribute('aria-expanded', String(b === sw)));
+  pop.hidden = false;
+  const r = sw.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.left + scrollX, document.documentElement.clientWidth - pop.offsetWidth - 8));
+  pop.style.left = left + 'px';
+  pop.style.top = r.bottom + scrollY + 10 + 'px';
+  popHsv = hexToHsv(currentSpec()[c]);
+  syncPop();
+}
+function closePop() {
+  popKey = null;
+  pop.hidden = true;
+  document.querySelectorAll('.cb__sw').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+}
+function syncPop() {
+  if (pop.hidden || !popKey) return;
+  const cur = currentSpec()[popKey];
+  if (hsvToHex(popHsv) !== cur) {
+    const next = hexToHsv(cur);
+    popHsv = { h: next.s === 0 || next.v === 0 ? popHsv.h : next.h, s: next.s, v: next.v }; // grays keep the hue
+  }
+  pop.style.setProperty('--hue', popHsv.h);
+  $('popSvKnob').style.left = popHsv.s * 100 + '%';
+  $('popSvKnob').style.top = (1 - popHsv.v) * 100 + '%';
+  $('popHueKnob').style.left = (popHsv.h / 360) * 100 + '%';
+  const hex = $('popHex');
+  if (document.activeElement !== hex) { hex.value = cur; hex.parentElement.classList.remove('bad'); }
+  $('popPresets').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === cur)));
+}
+function popPresets() {
+  const box = $('popPresets');
+  box.textContent = '';
+  for (const col of PRESETS[popKey]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.c = col; b.style.background = col; b.title = col; b.setAttribute('aria-label', col);
+    b.onclick = () => { if (editable()) { hist.change({ [popKey]: col }); popHsv = hexToHsv(col); afterEdit(); } };
+    box.append(b);
+  }
+}
+/** Drag inside the popover as one undo step; `fn(rect, event)` turns the pointer into a new hsv. */
+function dragIn(el, fn) {
+  el.addEventListener('pointerdown', (e) => {
+    if (!editable()) return;
+    el.setPointerCapture(e.pointerId);
+    dragStart();
+    const move = (ev) => {
+      popHsv = fn(el.getBoundingClientRect(), ev);
+      hist.set({ [popKey]: hsvToHex(popHsv) });
+      renderAll();
+    };
+    move(e);
+    el.onpointermove = move;
+    el.onpointerup = el.onpointercancel = () => { el.onpointermove = el.onpointerup = el.onpointercancel = null; dragEnd(); };
+  });
+}
+const unit = (v) => Math.max(0, Math.min(1, v));
+
+function bindPopover() {
+  dragIn($('popSv'), (r, e) => ({ ...popHsv, s: unit((e.clientX - r.left) / r.width), v: 1 - unit((e.clientY - r.top) / r.height) }));
+  dragIn($('popHue'), (r, e) => ({ ...popHsv, h: unit((e.clientX - r.left) / r.width) * 360 }));
+  const hex = $('popHex');
+  hex.addEventListener('input', () => hex.parentElement.classList.toggle('bad', !normalizeHex(hex.value)));
+  hex.addEventListener('change', () => {
+    const v = normalizeHex(hex.value);
+    if (v && editable()) { hist.change({ [popKey]: v }); popHsv = hexToHsv(v); afterEdit(); }
+    else { hex.value = currentSpec()[popKey]; hex.parentElement.classList.remove('bad'); }
+  });
+  document.querySelectorAll('.cb__sw').forEach((b) => (b.onclick = () => togglePop(b.dataset.c)));
+  addEventListener('pointerdown', (e) => { if (!pop.hidden && !pop.contains(e.target) && !e.target.closest('.cb__sw')) closePop(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+}
+function togglePop(c) {
+  if (!pop.hidden && popKey === c) closePop();
+  else openPop(c);
+}
+
 function bindControls() {
   for (const k of ['size', 'h', 't']) {
     const el = $(k);
     el.addEventListener('input', () => { if (!editable()) return; dragStart(); hist.set({ [k]: +el.value }); renderAll(); });
     el.addEventListener('change', dragEnd);
   }
-  for (const c of ['main', 'trim']) {
-    const box = document.querySelector(`.cb__color[data-c="${c}"]`);
-    const sw = box.querySelector('.cb__sw');
-    for (const col of PRESETS[c]) {
-      const i = document.createElement('i');
-      i.dataset.c = col;
-      i.style.background = col;
-      i.title = col;
-      i.role = 'button';
-      i.tabIndex = 0;
-      const pick = () => { if (editable()) { hist.change({ [c]: col }); afterEdit(); } };
-      i.onclick = pick;
-      i.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
-      sw.append(i);
-    }
-    const color = box.querySelector('input[type=color]');
-    color.addEventListener('input', () => { if (!editable()) return; dragStart(); hist.set({ [c]: color.value }); renderAll(); });
-    color.addEventListener('change', dragEnd);
-    const txt = box.querySelector('input[type=text]');
-    txt.addEventListener('input', () => txt.classList.toggle('bad', !normalizeHex(txt.value)));
-    txt.addEventListener('change', () => {
-      const v = normalizeHex(txt.value);
-      if (v && editable()) { hist.change({ [c]: v }); afterEdit(); } else { txt.value = currentSpec()[c]; txt.classList.remove('bad'); }
-    });
-  }
+  bindPopover();
   document.querySelectorAll('.cb__rv').forEach((b) => (b.onclick = () => { hist.change({ [b.dataset.k]: claudeSpec()[b.dataset.k] }); afterEdit(); }));
   $('resetAll').onclick = () => { hist.change(claudeSpec()); afterEdit(); };
   $('undo').onclick = () => { hist.undo(); afterEdit(); };
   $('redo').onclick = () => { hist.redo(); afterEdit(); };
   $('toLatest').onclick = () => select(latestDone());
+  $('playerToggle').onclick = (e) => {
+    const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+    e.currentTarget.setAttribute('aria-pressed', String(on));
+    viewer?.setPlayer(on);
+  };
   addEventListener('keydown', (e) => {
     const t = e.target.tagName;
     if (!e.ctrlKey && !e.metaKey) return;
@@ -261,12 +368,6 @@ function bindControls() {
     const k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); $('undo').click(); }
     else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); $('redo').click(); }
-  });
-  $('views').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-v]');
-    if (!b) return;
-    $('views').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-    viewer.setView(b.dataset.v);
   });
 
   // ask box

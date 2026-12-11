@@ -1,7 +1,8 @@
 rules_version = '2';
 // Cosmetic brief builder. The page has no login, so the secret item id in the URL is the only key:
 // docs are readable by exact path (get), never listed. Admin writes (poller) bypass these rules.
-// Size limits match site/cosmetics/logic.js (MAX_IMAGE_CHARS 180000, 5 images, 4000 chars).
+// Limits match site/cosmetics/logic.js (MAX_IMAGE_CHARS 180000, 5 images, 4000 chars, MAX_ROUNDS 8) and
+// the listener's ROUND_CAP (mc_plugins_tag server/deploy/brief-requests.mjs). The page only recommends 5 rounds.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -41,7 +42,7 @@ service cloud.firestore {
         allow create: if get(/databases/$(database)/documents/items/$(k)).data.status == 'active'
           // The round cap stops new builds only: approving the last version must still go through.
           && (request.resource.data.get('approve', false) == true
-              || get(/databases/$(database)/documents/items/$(k)).data.rounds < 5)
+              || get(/databases/$(database)/documents/items/$(k)).data.rounds < 8)
           && request.resource.data.keys().hasOnly(['text', 'tweaks', 'images', 'fromVersion', 'status', 'createdAt', 'approve'])
           && request.resource.data.status == 'pending'
           && request.resource.data.text is string && request.resource.data.text.size() <= 4000

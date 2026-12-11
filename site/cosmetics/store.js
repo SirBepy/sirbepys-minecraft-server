@@ -63,7 +63,7 @@ function mock() {
   const claude = (o) => ({ ...DEFAULT_SPEC, ...o });
   const state = {
     item: {
-      name: 'Samurai Kabuto', player: 'ImMijo', status: 'active', rounds: 3,
+      name: new URLSearchParams(location.search).get('name') || 'Samurai Kabuto', player: 'ImMijo', status: 'active', rounds: 3,
       claudeSpec: claude({ size: 100, h: 0 }), tweaks: claude({ size: 110, h: 4 }), currentVersion: 3,
     },
     versions: [

@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  DEFAULT_SPEC, MAX_IMAGE_CHARS, MAX_TOTAL_CHARS, changedKeys, cleanSpec, createHistory, dropNoopStep,
-  fitSize, normalizeHex, parseKey, roundsLeft, sortVersions, validateRequest,
+  DEFAULT_SPEC, MAX_IMAGE_CHARS, MAX_ROUNDS, MAX_TOTAL_CHARS, RECOMMENDED_ROUNDS, changedKeys, cleanSpec, createHistory,
+  dropNoopStep, fitSize, hexToHsv, hsvToHex, isFirstBuild, modelFor, normalizeHex, parseKey, roundsLeft, sortVersions,
+  validateRequest,
 } from '../site/cosmetics/logic.js';
 
 const img = (n) => 'data:image/jpeg;base64,' + 'A'.repeat(n);
@@ -113,11 +114,36 @@ test('validateRequest: size limits', () => {
 });
 
 test('validateRequest: stops at the round cap', () => {
-  assert.equal(roundsLeft(3), 2);
-  assert.equal(roundsLeft(9), 0);
-  assert.equal(validateRequest({ text: 'hi', rounds: 4 }), null);
-  assert.match(validateRequest({ text: 'hi', rounds: 5 }), /rounds are used/);
-  assert.equal(validateRequest({ approve: true, rounds: 5 }), null);
+  assert.equal(MAX_ROUNDS, 8);
+  assert.equal(RECOMMENDED_ROUNDS, 5);
+  assert.equal(roundsLeft(3), 5);
+  assert.equal(roundsLeft(20), 0);
+  assert.equal(validateRequest({ text: 'hi', rounds: 7 }), null);
+  assert.match(validateRequest({ text: 'hi', rounds: 8 }), /All 8 rounds are used/);
+  assert.equal(validateRequest({ approve: true, rounds: 8 }), null);
+});
+
+test('colour picker maths round-trips', () => {
+  for (const hex of ['#7a1f24', '#f5c35b', '#000000', '#ffffff', '#808080', '#12ab9f']) {
+    assert.equal(hsvToHex(hexToHsv(hex)), hex);
+  }
+  const red = hexToHsv('#ff0000');
+  assert.deepEqual([red.h, red.s, red.v], [0, 1, 1]);
+  assert.equal(hsvToHex({ h: 120, s: 1, v: 1 }), '#00ff00');
+});
+
+test('modelFor prefers a version model, then the item model, then the name', () => {
+  assert.equal(modelFor({ name: 'Samurai Kabuto' }, null), 'samurai-kabuto');
+  assert.equal(modelFor({ name: 'Samurai Chestplate' }, null), 'samurai-chestplate-shogun');
+  assert.equal(modelFor({ name: 'x', model: 'samurai-chestplate-lacing' }, null), 'samurai-chestplate-lacing');
+  assert.equal(modelFor({ name: 'x', model: 'samurai-chestplate-lacing' }, { model: 'samurai-kabuto' }), 'samurai-kabuto');
+  assert.equal(modelFor({ name: 'x', model: '../etc/passwd' }, { model: 'nope' }), 'samurai-kabuto');
+});
+
+test('isFirstBuild is only true while every version is still building', () => {
+  assert.equal(isFirstBuild([]), false);
+  assert.equal(isFirstBuild([{ building: true }]), true);
+  assert.equal(isFirstBuild([{ building: true }, { building: false }]), false);
 });
 
 test('fitSize never upscales and keeps the aspect ratio', () => {
@@ -136,9 +162,9 @@ test('sortVersions puts the newest first', () => {
   assert.deepEqual(sortVersions([{ n: 1 }, { n: 3 }, { n: 2 }]).map((v) => v.n), [3, 2, 1]);
 });
 
-// The client lets Approve through at 5 of 5 rounds (validateRequest above), so the rules'
+// The client lets Approve through at 8 of 8 rounds (validateRequest above), so the rules'
 // round cap must not reject the approve request. There is no rules emulator in this repo.
-test('firestore rules: the round cap exempts the approve request', () => {
+test('firestore rules: the round cap matches MAX_ROUNDS and exempts the approve request', () => {
   const rules = readFileSync(new URL('../firebase/firestore.rules', import.meta.url), 'utf8');
-  assert.match(rules, /get\('approve', false\) == true\s*\|\|[^;]*\.data\.rounds < 5/);
+  assert.match(rules, new RegExp(`get\\('approve', false\\) == true\\s*\\|\\|[^;]*\\.data\\.rounds < ${MAX_ROUNDS}\\b`));
 });
