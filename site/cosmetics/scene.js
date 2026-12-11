@@ -4,7 +4,7 @@
 // one unit = one model pixel); every point is flipped to y-up/z-toward-viewer on the way out, which is
 // a rotation, so winding and handedness are preserved.
 
-export const VERT = 12; // x y z, r g b, u v, shade, nx ny nz
+export const VERT = 9; // x y z, r g b, u v, shade
 
 // ---------- small maths ----------
 const rad = (d) => (d * Math.PI) / 180;
@@ -207,7 +207,6 @@ export function pack(faces) {
     out[o++] = c[0]; out[o++] = c[1]; out[o++] = c[2];
     out[o++] = uv[0]; out[o++] = uv[1];
     out[o++] = f.shade;
-    out[o++] = f.n[0]; out[o++] = f.n[1]; out[o++] = f.n[2];
   };
   for (const f of faces) {
     f.shade = faceShade(f.n);

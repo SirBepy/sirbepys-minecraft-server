@@ -143,7 +143,7 @@ async function thumbUrl(v, spec) {
   if (thumbViewer.skin !== skin) { thumbViewer.setSkin(skin); thumbViewer.skin = skin; }
   thumbViewer.setModel(model);
   thumbViewer.setSpec(spec);
-  thumbViewer.setCamera({ yaw: -0.5, pitch: 0.17, zoom: 0.8 });
+  thumbViewer.setCamera({ yaw: -0.5, pitch: -0.12, zoom: 0.8 });
   thumbViewer.drawNow();
   const url = thumbViewer.canvas.toDataURL();
   if (thumbCache.size > 80) thumbCache.clear();

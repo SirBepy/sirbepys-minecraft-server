@@ -4,30 +4,23 @@ import {
   VERT, armorFaces, headFaces, pack, palette, playerFaces,
 } from './scene.js';
 
-const EDGE_ON = '0.3'; // cosine of the angle between the view ray and a face below which the face is dropped
 const VS = `
-attribute vec3 aPos; attribute vec3 aCol; attribute vec2 aUv; attribute float aShade; attribute vec3 aNrm;
+attribute vec3 aPos; attribute vec3 aCol; attribute vec2 aUv; attribute float aShade;
 uniform mat4 uView; uniform mat4 uProj;
-varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos; varying vec3 vNrm;
+varying vec3 vCol; varying vec2 vUv; varying float vShade;
 void main() {
   vCol = aCol; vUv = aUv; vShade = aShade;
-  vec4 v = uView * vec4(aPos, 1.0);
-  vPos = v.xyz;
-  vNrm = (uView * vec4(aNrm, 0.0)).xyz;
-  gl_Position = uProj * v;
+  gl_Position = uProj * (uView * vec4(aPos, 1.0));
 }`;
-// A face seen almost edge-on is under a pixel thick and rasterises as a dotted sliver floating
-// beside the model (the skin's outer layer and the armor's rim at eye level), so those fragments go.
 const FS = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos; varying vec3 vNrm;
+varying vec3 vCol; varying vec2 vUv; varying float vShade;
 uniform sampler2D uTex; uniform float uUseTex;
 void main() {
-  if (abs(dot(normalize(vNrm), normalize(vPos))) < ${EDGE_ON}) discard;
   vec4 t = uUseTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
   if (t.a < 0.5) discard;
   gl_FragColor = vec4(t.rgb * vCol * (0.35 + 0.65 * vShade), 1.0);
@@ -203,11 +196,12 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   gl.useProgram(prog);
   const loc = {
     pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'),
-    uv: gl.getAttribLocation(prog, 'aUv'), shade: gl.getAttribLocation(prog, 'aShade'), nrm: gl.getAttribLocation(prog, 'aNrm'),
+    uv: gl.getAttribLocation(prog, 'aUv'), shade: gl.getAttribLocation(prog, 'aShade'),
     view: gl.getUniformLocation(prog, 'uView'), proj: gl.getUniformLocation(prog, 'uProj'), tex: gl.getUniformLocation(prog, 'uTex'), useTex: gl.getUniformLocation(prog, 'uUseTex'),
   };
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
+  gl.frontFace(gl.CW); // the face quads wind clockwise seen from outside
 
   const mkTex = () => {
     const t = gl.createTexture();
@@ -235,7 +229,9 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   fill(groups.skin, playerFaces());
 
   let model = null, spec = null, showPlayer = true;
-  let yaw = -0.5, pitch = 0.17, zoom = 1;
+  // Slightly above level: from just below, the undersides of paws and sleeves show as dotted slivers.
+  const HOME = { yaw: -0.5, pitch: -0.12, zoom: 1 };
+  let { yaw, pitch, zoom } = HOME;
   let raf = 0;
 
   function rebuild() {
@@ -257,10 +253,13 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   }
 
-  function bind(g, tex) {
+  function bind(g, tex, cull) {
+    // Skin and armour are closed boxes, so their far-side faces are never visible; culling them keeps the
+    // dotted slivers a grazing back face leaves out of the picture. The head model's planes stay two-sided.
+    if (cull) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, g.buf);
     const S = VERT * 4;
-    for (const [l, n, off] of [[loc.pos, 3, 0], [loc.col, 3, 12], [loc.uv, 2, 24], [loc.shade, 1, 32], [loc.nrm, 3, 36]]) {
+    for (const [l, n, off] of [[loc.pos, 3, 0], [loc.col, 3, 12], [loc.uv, 2, 24], [loc.shade, 1, 32]]) {
       gl.enableVertexAttribArray(l);
       gl.vertexAttribPointer(l, n, gl.FLOAT, false, S, off);
     }
@@ -282,9 +281,9 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
     const fit = aspect < 1 ? 1 / aspect : 1;
     gl.uniformMatrix4fv(loc.proj, false, new Float32Array(perspective(0.49, aspect, 8, 500)));
     gl.uniformMatrix4fv(loc.view, false, new Float32Array(orbit(yaw, pitch, fr.dist * fit * zoom, fr.target)));
-    if (showPlayer) bind(groups.skin, skinTex);
-    if (groups.solid.n) bind(groups.solid, null);
-    if (groups.armor.n) bind(groups.armor, armorTex);
+    if (showPlayer) bind(groups.skin, skinTex, true);
+    if (groups.solid.n) bind(groups.solid, null, false);
+    if (groups.armor.n) bind(groups.armor, armorTex, true);
   }
   const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
@@ -315,7 +314,7 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
       zoom = Math.max(0.3, Math.min(2.4, zoom * Math.exp(e.deltaY * 0.0012)));
       schedule();
     }, { passive: false });
-    canvas.addEventListener('dblclick', () => { yaw = -0.5; pitch = 0.17; zoom = 1; schedule(); });
+    canvas.addEventListener('dblclick', () => { ({ yaw, pitch, zoom } = HOME); schedule(); });
   }
   if (!fixedSize) new ResizeObserver(schedule).observe(canvas);
 

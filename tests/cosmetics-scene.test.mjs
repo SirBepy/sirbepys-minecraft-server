@@ -76,8 +76,6 @@ test('pack writes VERT floats for 6 vertices per face with the game-style shade'
   assert.equal(faceShade([0, -1, 0]), 0.5);
   assert.ok(faceShade([1, 0, 0]) < faceShade([0, 0, 1]));
   assert.ok(data.every((v) => Number.isFinite(v)));
-  // The shader drops edge-on faces from the normal in the last three floats of every vertex.
-  assert.deepEqual([...data.slice(VERT - 3, VERT)], faces[0].n);
   const growth = (name) => { const b = playerBoxes().find((x) => x.name === name), o = playerBoxes({ layer2: true }).find((x) => x.name === name + '2'); return o.grow - (b.grow || 0); };
   assert.ok(growth('rarm') < 0.3 && growth('head') > 0.45);
 });
@@ -88,6 +86,15 @@ test('textured faces sample inside their texture region, never on a texel border
   const faces = armorFaces(DEFAULT_SPEC).filter((f) => f.uv);
   assert.ok(faces.length > 0);
   assert.deepEqual(faces.filter(onBorder).length, 0);
+});
+
+test('player and armour faces wind clockwise seen from outside, which the viewer culls on', () => {
+  for (const f of [...playerFaces({ layers: true }), ...armorFaces(DEFAULT_SPEC)]) {
+    const [a, b, c] = f.pts;
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const cross = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    assert.ok(cross[0] * f.n[0] + cross[1] * f.n[1] + cross[2] * f.n[2] < 0, f.tag);
+  }
 });
 
 test('colours: hex <-> rgb and the spec palette tint the right materials', () => {
