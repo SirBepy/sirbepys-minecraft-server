@@ -83,6 +83,8 @@ export function createHistory(initial) {
       cur = past.pop();
       return cur;
     },
+    /** Forget the newest undo step without offering it as a redo (a drag that changed nothing). */
+    dropLast() { past.pop(); },
     redo() {
       if (!future.length) return cur;
       past.push({ ...cur });
@@ -98,7 +100,7 @@ export function createHistory(initial) {
  * Collapses an `end()`ed drag that changed nothing so it does not leave an empty undo step.
  */
 export function dropNoopStep(h, before) {
-  if (sameSpec(h.state, before) && h.canUndo) h.undo();
+  if (sameSpec(h.state, before) && h.canUndo) h.dropLast();
 }
 
 export const roundsLeft = (rounds) => Math.max(0, MAX_ROUNDS - (Number(rounds) || 0));

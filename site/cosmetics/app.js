@@ -28,6 +28,8 @@ let pendingN = 0; // version number we expect Claude to build after a send
 let pendingBase = 0; // rounds before that send
 let pollTimer = 0;
 let saveTimer = 0;
+let saveChain = Promise.resolve();
+let approveSent = false; // the approve request exists; a retry only needs the status flip
 let editBefore = null;
 let viewer;
 
@@ -81,6 +83,7 @@ async function poll() {
       if (latestDone() > prevDone) { // Claude finished: jump to it, tweaks carry over from the server copy
         sel = latestDone();
         hist.reset(cleanSpec(item.tweaks, claudeSpec()));
+        editBefore = null;
       }
       renderAll();
     }
@@ -197,7 +200,15 @@ function renderAsk() {
 function afterEdit() {
   renderAll();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => store.saveTweaks(key, hist.state).catch(() => {}), SAVE_MS);
+  saveTimer = setTimeout(() => saveNow().catch(() => {}), SAVE_MS);
+}
+// Saves run one after another so an older PATCH can never land after a newer one.
+function saveNow() {
+  saveChain = saveChain.catch(() => {}).then(() => {
+    const tweaks = { ...hist.state };
+    return store.saveTweaks(key, tweaks).then(() => { item.tweaks = tweaks; });
+  });
+  return saveChain;
 }
 function dragStart() { if (editBefore === null) editBefore = { ...hist.state }; hist.begin(); }
 function dragEnd() {
@@ -345,12 +356,16 @@ async function submit(approve) {
   clearTimeout(saveTimer);
   try {
     const tweaks = { ...hist.state };
-    if (!sameSpec(tweaks, cleanSpec(item.tweaks, tweaks))) await store.saveTweaks(key, tweaks);
-    await store.sendRequest(key, {
-      text: approve ? '' : text, tweaks, images: approve ? [] : images, fromVersion: latestDone(),
-      status: 'pending', createdAt: new Date().toISOString(), ...(approve ? { approve: true } : {}),
-    });
+    await saveChain.catch(() => {});
+    if (!sameSpec(tweaks, cleanSpec(item.tweaks, tweaks))) await saveNow();
+    if (!(approve && approveSent)) {
+      await store.sendRequest(key, {
+        text: approve ? '' : text, tweaks, images: approve ? [] : images, fromVersion: latestDone(),
+        status: 'pending', createdAt: new Date().toISOString(), ...(approve ? { approve: true } : {}),
+      });
+    }
     if (approve) {
+      approveSent = true;
       await store.markApproved(key);
       item.status = 'approved';
     } else {

@@ -25,10 +25,11 @@ service cloud.firestore {
       allow list: if false;
       allow create, delete: if false;
       // The page may only change tweaks and mark the item approved.
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tweaks', 'status'])
+      // A locked (approved) item takes no more writes from the page.
+      allow update: if resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tweaks', 'status'])
         && validSpec(request.resource.data.tweaks)
-        && (request.resource.data.status == resource.data.status
-            || (request.resource.data.status == 'approved' && resource.data.status == 'active'));
+        && (request.resource.data.status == 'active' || request.resource.data.status == 'approved');
 
       match /versions/{n} {
         allow get: if true;
@@ -48,9 +49,10 @@ service cloud.firestore {
           && imgOk(request.resource.data.images, 2)
           && imgOk(request.resource.data.images, 3)
           && imgOk(request.resource.data.images, 4)
-          && request.resource.data.fromVersion is number
+          && request.resource.data.fromVersion is int && request.resource.data.fromVersion >= 0 && request.resource.data.fromVersion < 1000
           && validSpec(request.resource.data.tweaks)
-          && request.resource.data.createdAt is string;
+          && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40
+          && (!('approve' in request.resource.data) || request.resource.data.approve == true);
       }
     }
 

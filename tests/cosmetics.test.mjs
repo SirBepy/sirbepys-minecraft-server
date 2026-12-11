@@ -74,6 +74,7 @@ test('history: a drag that ends where it began leaves no step', () => {
   h.end();
   dropNoopStep(h, DEFAULT_SPEC);
   assert.equal(h.canUndo, false);
+  assert.equal(h.canRedo, false);
 });
 
 test('history: reset to Claude\'s pick is undoable via change()', () => {

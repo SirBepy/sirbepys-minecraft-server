@@ -36,7 +36,7 @@ function firestore() {
   const key = `key=${encodeURIComponent(firebaseConfig.apiKey)}`;
   async function get(path) {
     const r = await fetch(`${base}/${path}?${key}`);
-    if (r.status === 404 || r.status === 403) return null; // a missing doc and a rules denial look the same to the visitor
+    if (r.status === 404) return null; // only a truly missing doc; a denial or outage must not read as "no such item"
     if (!r.ok) throw new Error('Firestore ' + r.status);
     return decFields((await r.json()).fields || {});
   }
