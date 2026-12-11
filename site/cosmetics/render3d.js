@@ -4,24 +4,26 @@ import {
   VERT, armorFaces, headFaces, pack, palette, playerFaces,
 } from './scene.js';
 
+const EDGE_ON = '0.3'; // cosine of the angle between the view ray and a face below which the face is dropped
 const VS = `
-attribute vec3 aPos; attribute vec3 aCol; attribute vec2 aUv; attribute float aShade;
+attribute vec3 aPos; attribute vec3 aCol; attribute vec2 aUv; attribute float aShade; attribute vec3 aNrm;
 uniform mat4 uView; uniform mat4 uProj;
-varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos;
+varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos; varying vec3 vNrm;
 void main() {
   vCol = aCol; vUv = aUv; vShade = aShade;
   vec4 v = uView * vec4(aPos, 1.0);
   vPos = v.xyz;
+  vNrm = (uView * vec4(aNrm, 0.0)).xyz;
   gl_Position = uProj * v;
 }`;
 // A face seen almost edge-on is under a pixel thick and rasterises as a dotted sliver floating
 // beside the model (the skin's outer layer and the armor's rim at eye level), so those fragments go.
-const FS = (derivs) => `${derivs ? '#extension GL_OES_standard_derivatives : enable' : ''}
+const FS = `
 precision mediump float;
-varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos;
+varying vec3 vCol; varying vec2 vUv; varying float vShade; varying vec3 vPos; varying vec3 vNrm;
 uniform sampler2D uTex; uniform float uUseTex;
 void main() {
-  ${derivs ? 'vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos))); if (abs(dot(n, normalize(vPos))) < 0.14) discard;' : ''}
+  if (abs(dot(normalize(vNrm), normalize(vPos))) < ${EDGE_ON}) discard;
   vec4 t = uUseTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
   if (t.a < 0.5) discard;
   gl_FragColor = vec4(t.rgb * vCol * (0.35 + 0.65 * vShade), 1.0);
@@ -187,8 +189,7 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   const gl = canvas.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: preserve });
   if (!gl) return null;
   const prog = gl.createProgram();
-  const derivs = !!gl.getExtension('OES_standard_derivatives');
-  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS(derivs)]]) {
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src); gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
@@ -198,7 +199,7 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   gl.useProgram(prog);
   const loc = {
     pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'),
-    uv: gl.getAttribLocation(prog, 'aUv'), shade: gl.getAttribLocation(prog, 'aShade'),
+    uv: gl.getAttribLocation(prog, 'aUv'), shade: gl.getAttribLocation(prog, 'aShade'), nrm: gl.getAttribLocation(prog, 'aNrm'),
     view: gl.getUniformLocation(prog, 'uView'), proj: gl.getUniformLocation(prog, 'uProj'), tex: gl.getUniformLocation(prog, 'uTex'), useTex: gl.getUniformLocation(prog, 'uUseTex'),
   };
   gl.enable(gl.DEPTH_TEST);
@@ -255,7 +256,7 @@ export function createViewer(canvas, { interactive = true, preserve = false, fix
   function bind(g, tex) {
     gl.bindBuffer(gl.ARRAY_BUFFER, g.buf);
     const S = VERT * 4;
-    for (const [l, n, off] of [[loc.pos, 3, 0], [loc.col, 3, 12], [loc.uv, 2, 24], [loc.shade, 1, 32]]) {
+    for (const [l, n, off] of [[loc.pos, 3, 0], [loc.col, 3, 12], [loc.uv, 2, 24], [loc.shade, 1, 32], [loc.nrm, 3, 36]]) {
       gl.enableVertexAttribArray(l);
       gl.vertexAttribPointer(l, n, gl.FLOAT, false, S, off);
     }

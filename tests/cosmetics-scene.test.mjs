@@ -76,6 +76,10 @@ test('pack writes VERT floats for 6 vertices per face with the game-style shade'
   assert.equal(faceShade([0, -1, 0]), 0.5);
   assert.ok(faceShade([1, 0, 0]) < faceShade([0, 0, 1]));
   assert.ok(data.every((v) => Number.isFinite(v)));
+  // The shader drops edge-on faces from the normal in the last three floats of every vertex.
+  assert.deepEqual([...data.slice(VERT - 3, VERT)], faces[0].n);
+  const growth = (name) => { const b = playerBoxes().find((x) => x.name === name), o = playerBoxes({ layer2: true }).find((x) => x.name === name + '2'); return o.grow - (b.grow || 0); };
+  assert.ok(growth('rarm') < 0.3 && growth('head') > 0.45);
 });
 
 test('colours: hex <-> rgb and the spec palette tint the right materials', () => {

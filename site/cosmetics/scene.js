@@ -4,7 +4,7 @@
 // one unit = one model pixel); every point is flipped to y-up/z-toward-viewer on the way out, which is
 // a rotation, so winding and handedness are preserved.
 
-export const VERT = 9; // x y z, r g b, u v, shade
+export const VERT = 12; // x y z, r g b, u v, shade, nx ny nz
 
 // ---------- small maths ----------
 const rad = (d) => (d * Math.PI) / 180;
@@ -164,11 +164,11 @@ export function playerBoxes({ slim = false, layer2 = false } = {}) {
     { name: 'lleg', min: [0, 12, -2], max: [4, 24, 2], u: 16, v: 48, w: 4, h: 12, d: 4 },
   ];
   if (!layer2) return base;
-  // Outer-layer texture origins; the geometry is the same box grown by half a texel. Neighbouring
+  // Outer-layer texture origins; the geometry is the same box grown as in the game (the hat half a texel, jacket, sleeves and pants a quarter). Neighbouring
   // layers (jacket and sleeves, the two legs) share planes where they meet, so each grows a hair more
   // than the one before, like the helmet's parts.
   const uv2 = { head: [32, 0], body: [16, 32], rarm: [40, 32], larm: [48, 48], rleg: [0, 32], lleg: [0, 48] };
-  return base.map((b, i) => ({ ...b, name: b.name + '2', u: uv2[b.name][0], v: uv2[b.name][1], grow: 0.5 + (i + 1) * TIE_BREAK }));
+  return base.map((b, i) => ({ ...b, name: b.name + '2', u: uv2[b.name][0], v: uv2[b.name][1], grow: (b.name === 'head' ? 0.5 : 0.25) + (i + 1) * TIE_BREAK }));
 }
 export const PLAYER_BOXES = playerBoxes();
 
@@ -203,6 +203,7 @@ export function pack(faces) {
     out[o++] = c[0]; out[o++] = c[1]; out[o++] = c[2];
     out[o++] = uv[0]; out[o++] = uv[1];
     out[o++] = f.shade;
+    out[o++] = f.n[0]; out[o++] = f.n[1]; out[o++] = f.n[2];
   };
   for (const f of faces) {
     f.shade = faceShade(f.n);
