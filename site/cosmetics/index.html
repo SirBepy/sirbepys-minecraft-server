@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmetic builder &middot; The Claude SMP</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.2/src/bold/style.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/cosmetics.css">
+</head>
+<body>
+  <main class="cb">
+    <p id="loading" class="cb__state">Loading your cosmetic...</p>
+
+    <section id="missing" class="gui-panel cb__state" hidden>
+      <h1 class="mc-text">We can't find that cosmetic</h1>
+      <p>This link is missing its code or the code is wrong. Open the exact link Sirbepy sent you, or ask for it again.</p>
+    </section>
+
+    <div id="app" hidden>
+      <h1 id="title" class="mc-text cb__title"></h1>
+      <p class="cb__sub">Pick a version on the left, tweak it, or ask Claude for a change.</p>
+      <div class="tooltip cb__tip">
+        <span class="tooltip__lore"><i class="ph-bold ph-lightbulb"></i> Talk the idea through with ChatGPT, Claude or your own AI first, then paste its summary into the box. Fewer rounds that way.</span>
+      </div>
+      <p id="approved" class="cb__approved" hidden><i class="ph-bold ph-seal-check"></i> Approved. Sirbepy will build this one for the server.</p>
+
+      <div class="cb__layout">
+        <aside>
+          <h2 class="cb__h">Versions</h2>
+          <ol id="versions" class="cb__versions"></ol>
+          <p class="cb__note">A new version appears each time Claude builds. <span id="roundsNote"></span></p>
+        </aside>
+
+        <div class="cb__main">
+          <div class="cb__stage slot">
+            <span id="tag" class="cb__tag"></span>
+            <div id="views" class="cb__views" role="group" aria-label="View angle">
+              <button type="button" class="on" data-v="3/4">3/4</button>
+              <button type="button" data-v="Front">Front</button>
+              <button type="button" data-v="Side">Side</button>
+              <button type="button" data-v="Back">Back</button>
+            </div>
+            <canvas id="stage" aria-label="3D preview of the cosmetic. Drag to turn it."></canvas>
+            <p id="building" class="cb__building" hidden><i class="ph-bold ph-hammer"></i> Claude is building this version</p>
+          </div>
+
+          <section class="gui-panel cb__box" id="tweaks">
+            <div class="cb__head">
+              <h2 class="cb__h">Your tweaks</h2>
+              <div class="cb__tools">
+                <button type="button" class="cb__mini" id="resetAll" hidden>Reset all to Claude's</button>
+                <button type="button" class="cb__mini" id="undo" title="Ctrl+Z"><i class="ph-bold ph-arrow-u-up-left"></i> Undo</button>
+                <button type="button" class="cb__mini" id="redo" title="Ctrl+Y"><i class="ph-bold ph-arrow-u-up-right"></i> Redo</button>
+              </div>
+            </div>
+            <p id="oldNote" class="cb__old" hidden>You are looking at an older version. <button type="button" class="cb__link" id="toLatest">Back to the latest</button></p>
+            <div class="cb__ctl">
+              <label>Size <output id="oSize"></output><input id="size" type="range" min="50" max="150"><button type="button" class="cb__rv" data-k="size" hidden></button></label>
+              <label>Height <output id="oH"></output><input id="h" type="range" min="-20" max="20"><button type="button" class="cb__rv" data-k="h" hidden></button></label>
+              <label>Tilt <output id="oT"></output><input id="t" type="range" min="-30" max="30"><button type="button" class="cb__rv" data-k="t" hidden></button></label>
+              <div class="cb__color" data-c="main"><span class="cb__lab">Main color</span><div class="cb__sw"></div><div class="cb__pick"><input type="color" aria-label="Main color picker"><input type="text" maxlength="7" spellcheck="false" aria-label="Main color hex"></div><button type="button" class="cb__rv" data-k="main" hidden></button></div>
+              <div class="cb__color" data-c="trim"><span class="cb__lab">Trim color</span><div class="cb__sw"></div><div class="cb__pick"><input type="color" aria-label="Trim color picker"><input type="text" maxlength="7" spellcheck="false" aria-label="Trim color hex"></div><button type="button" class="cb__rv" data-k="trim" hidden></button></div>
+            </div>
+            <p class="cb__note">Changed values are saved with this item and kept when Claude builds the next version. Each one shows a button to go back to Claude's pick.</p>
+          </section>
+
+          <section class="gui-panel cb__box" id="ask">
+            <h2 class="cb__h">Ask Claude for a change</h2>
+            <div class="cb__field" id="field">
+              <textarea id="msg" maxlength="4000" placeholder="e.g. make the crest taller and the mask darker"></textarea>
+              <button type="button" class="cb__clip" id="clip" title="Add images" aria-label="Add images"><i class="ph-bold ph-plus"></i></button>
+            </div>
+            <ul id="chips" class="cb__chips"></ul>
+            <p id="err" class="cb__err" role="alert" hidden></p>
+            <div class="cb__act">
+              <span id="rounds" class="cb__rounds"></span>
+              <button type="button" class="btn btn--green" id="approve"></button>
+              <button type="button" class="btn" id="send" hidden>Send to Claude</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

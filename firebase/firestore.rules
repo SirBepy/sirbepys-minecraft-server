@@ -1,0 +1,61 @@
+rules_version = '2';
+// Cosmetic brief builder. The page has no login, so the secret item id in the URL is the only key:
+// docs are readable by exact path (get), never listed. Admin writes (poller) bypass these rules.
+// Size limits match site/cosmetics/logic.js (MAX_IMAGE_CHARS 180000, 5 images, 4000 chars).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function validSpec(s) {
+      return s is map
+        && s.keys().hasOnly(['size', 'h', 't', 'main', 'trim'])
+        && s.size is number && s.size >= 50 && s.size <= 150
+        && s.h is number && s.h >= -20 && s.h <= 20
+        && s.t is number && s.t >= -30 && s.t <= 30
+        && s.main is string && s.main.matches('^#[0-9a-fA-F]{6}$')
+        && s.trim is string && s.trim.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    // An image is a data URL under 180000 chars. Indexed because rules cannot loop.
+    function imgOk(l, i) {
+      return l.size() <= i || (l[i] is string && l[i].size() <= 180000 && l[i].matches('^data:image/.*'));
+    }
+
+    match /items/{k} {
+      allow get: if true;
+      allow list: if false;
+      allow create, delete: if false;
+      // The page may only change tweaks and mark the item approved.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tweaks', 'status'])
+        && validSpec(request.resource.data.tweaks)
+        && (request.resource.data.status == resource.data.status
+            || (request.resource.data.status == 'approved' && resource.data.status == 'active'));
+
+      match /versions/{n} {
+        allow get: if true;
+        allow list, write: if false;
+      }
+
+      match /requests/{id} {
+        allow read, update, delete: if false;
+        allow create: if get(/databases/$(database)/documents/items/$(k)).data.status == 'active'
+          && get(/databases/$(database)/documents/items/$(k)).data.rounds < 5
+          && request.resource.data.keys().hasOnly(['text', 'tweaks', 'images', 'fromVersion', 'status', 'createdAt', 'approve'])
+          && request.resource.data.status == 'pending'
+          && request.resource.data.text is string && request.resource.data.text.size() <= 4000
+          && request.resource.data.images is list && request.resource.data.images.size() <= 5
+          && imgOk(request.resource.data.images, 0)
+          && imgOk(request.resource.data.images, 1)
+          && imgOk(request.resource.data.images, 2)
+          && imgOk(request.resource.data.images, 3)
+          && imgOk(request.resource.data.images, 4)
+          && request.resource.data.fromVersion is number
+          && validSpec(request.resource.data.tweaks)
+          && request.resource.data.createdAt is string;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,135 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_SPEC, MAX_IMAGE_CHARS, MAX_TOTAL_CHARS, changedKeys, cleanSpec, createHistory, dropNoopStep,
+  fitSize, normalizeHex, parseKey, roundsLeft, sortVersions, validateRequest,
+} from '../site/cosmetics/logic.js';
+
+const img = (n) => 'data:image/jpeg;base64,' + 'A'.repeat(n);
+
+test('normalizeHex accepts short, bare and uppercase colours and rejects junk', () => {
+  assert.equal(normalizeHex('#ABC'), '#aabbcc');
+  assert.equal(normalizeHex('7a1f24'), '#7a1f24');
+  assert.equal(normalizeHex(' #F5C35B '), '#f5c35b');
+  assert.equal(normalizeHex('#12345'), null);
+  assert.equal(normalizeHex('red'), null);
+  assert.equal(normalizeHex(5), null);
+});
+
+test('cleanSpec clamps ranges and falls back for bad colours', () => {
+  const s = cleanSpec({ size: 500, h: -99, t: 'x', main: 'nope', trim: '#fff' });
+  assert.deepEqual(s, { size: 150, h: -20, t: 0, main: DEFAULT_SPEC.main, trim: '#ffffff' });
+  assert.deepEqual(cleanSpec(null), DEFAULT_SPEC);
+});
+
+test('changedKeys lists only properties that differ from Claude\'s pick', () => {
+  const claude = { ...DEFAULT_SPEC };
+  assert.deepEqual(changedKeys(claude, claude), []);
+  assert.deepEqual(changedKeys({ ...claude, size: 110, trim: '#000000' }, claude), ['size', 'trim']);
+});
+
+test('history: change, undo, redo', () => {
+  const h = createHistory(DEFAULT_SPEC);
+  h.change({ size: 120 });
+  h.change({ main: '#112233' });
+  assert.equal(h.state.size, 120);
+  h.undo();
+  assert.equal(h.state.main, DEFAULT_SPEC.main);
+  assert.equal(h.state.size, 120);
+  h.undo();
+  assert.equal(h.state.size, 100);
+  assert.equal(h.canUndo, false);
+  h.redo();
+  assert.equal(h.state.size, 120);
+  assert.equal(h.canRedo, true);
+});
+
+test('history: a new edit clears redo, and an unchanged edit makes no step', () => {
+  const h = createHistory(DEFAULT_SPEC);
+  h.change({ size: 120 });
+  h.undo();
+  h.change({ size: 130 });
+  assert.equal(h.canRedo, false);
+  h.change({ size: 130 });
+  h.undo();
+  assert.equal(h.state.size, 100);
+});
+
+test('history: a slider drag is one undo step', () => {
+  const h = createHistory(DEFAULT_SPEC);
+  h.begin();
+  h.set({ size: 101 });
+  h.set({ size: 110 });
+  h.set({ size: 125 });
+  h.end();
+  assert.equal(h.state.size, 125);
+  h.undo();
+  assert.equal(h.state.size, 100);
+  assert.equal(h.canUndo, false);
+});
+
+test('history: a drag that ends where it began leaves no step', () => {
+  const h = createHistory(DEFAULT_SPEC);
+  h.begin();
+  h.end();
+  dropNoopStep(h, DEFAULT_SPEC);
+  assert.equal(h.canUndo, false);
+});
+
+test('history: reset to Claude\'s pick is undoable via change()', () => {
+  const claude = { ...DEFAULT_SPEC };
+  const h = createHistory({ ...claude, size: 130, trim: '#000000' });
+  h.change({ ...claude });
+  assert.deepEqual(changedKeys(h.state, claude), []);
+  h.undo();
+  assert.deepEqual(changedKeys(h.state, claude), ['size', 'trim']);
+});
+
+test('history.reset swaps state and drops undo/redo', () => {
+  const h = createHistory(DEFAULT_SPEC);
+  h.change({ size: 120 });
+  h.reset({ ...DEFAULT_SPEC, t: 5 });
+  assert.equal(h.canUndo, false);
+  assert.equal(h.state.t, 5);
+});
+
+test('validateRequest: approve needs nothing, send needs text or an image', () => {
+  assert.equal(validateRequest({ approve: true }), null);
+  assert.match(validateRequest({ text: '  ' }), /Write what/);
+  assert.equal(validateRequest({ text: 'taller crest' }), null);
+  assert.equal(validateRequest({ images: [img(100)] }), null);
+});
+
+test('validateRequest: size limits', () => {
+  assert.match(validateRequest({ text: 'x'.repeat(4001) }), /4000/);
+  assert.match(validateRequest({ images: Array(6).fill(img(10)) }), /At most 5/);
+  assert.match(validateRequest({ images: [img(MAX_IMAGE_CHARS)] }), /too big/);
+  const big = img(MAX_IMAGE_CHARS - 100);
+  assert.equal(MAX_IMAGE_CHARS * 5 <= MAX_TOTAL_CHARS, true);
+  assert.equal(validateRequest({ images: Array(5).fill(big) }), null);
+  assert.match(validateRequest({ images: ['http://x/y.png'] }), /could not be read/);
+});
+
+test('validateRequest: stops at the round cap', () => {
+  assert.equal(roundsLeft(3), 2);
+  assert.equal(roundsLeft(9), 0);
+  assert.equal(validateRequest({ text: 'hi', rounds: 4 }), null);
+  assert.match(validateRequest({ text: 'hi', rounds: 5 }), /rounds are used/);
+  assert.equal(validateRequest({ approve: true, rounds: 5 }), null);
+});
+
+test('fitSize never upscales and keeps the aspect ratio', () => {
+  assert.deepEqual(fitSize(100, 50, 800), { w: 100, h: 50 });
+  assert.deepEqual(fitSize(1600, 800, 800), { w: 800, h: 400 });
+});
+
+test('parseKey only takes plain tokens', () => {
+  assert.equal(parseKey('?k=abcdef0123456789'), 'abcdef0123456789');
+  assert.equal(parseKey('?k=short'), null);
+  assert.equal(parseKey('?k=../../etc/passwd'), null);
+  assert.equal(parseKey(''), null);
+});
+
+test('sortVersions puts the newest first', () => {
+  assert.deepEqual(sortVersions([{ n: 1 }, { n: 3 }, { n: 2 }]).map((v) => v.n), [3, 2, 1]);
+});
