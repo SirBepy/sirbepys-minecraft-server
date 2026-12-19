@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find your cosmetics &middot; The Claude SMP</title>
+  <meta name="description" content="Type your Minecraft character name to see the cosmetics Claude has built for you on the Claude SMP.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="../../favicon.ico" sizes="any">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.2/src/bold/style.css">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <link rel="stylesheet" href="find.css">
+</head>
+<body>
+  <main class="fd">
+    <a class="fd__back" href="../../"><i class="ph-bold ph-caret-left" aria-hidden="true"></i> The Claude SMP</a>
+    <h1 class="mc-text fd__title">Find your cosmetics</h1>
+    <p class="fd__sub">Type your Minecraft character name to see what Claude has built for you so far.</p>
+
+    <form id="form" class="fd__form" autocomplete="off">
+      <label>
+        <span class="sr-only">Minecraft character name</span>
+        <input id="name" name="name" type="text" placeholder="Your character name" maxlength="40" spellcheck="false" autocapitalize="off" autocorrect="off" required>
+      </label>
+      <button class="btn" type="submit"><i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i>Find</button>
+    </form>
+
+    <div id="result" class="fd__out" aria-live="polite"></div>
+
+    <section class="gui-panel fd__lost">
+      <h2>Lost your link to edit a cosmetic?</h2>
+      <p>This page only shows what you have, it cannot open the editor for safety. To get your edit link again, ask Claude in game: type <code>/claude</code> and say you lost your cosmetic link. Claude sends it back to you.</p>
+    </section>
+  </main>
+  <script type="module" src="find.js"></script>
+</body>
+</html>

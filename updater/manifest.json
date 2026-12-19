@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "Claude SMP",
+  "version": "1.9.9",
+  "minecraft": "26.3",
+  "loader": "fabric",
+  "files": [
+    {
+      "path": "mods/classes-tree-1.1.1.jar",
+      "url": "https://mc.sirbepy.dev/downloads/classes-tree-1.1.1.jar",
+      "sha256": "4650c62eb1f61f048987cf5f94801d1e3e7c150ec6aae9071ece38a989f89688",
+      "size": 155204
+    }
+  ],
+  "remove": [
+    "mods/classes-tree-*.jar"
+  ]
+}

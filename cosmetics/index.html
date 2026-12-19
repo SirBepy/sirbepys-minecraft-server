@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmetic builder &middot; The Claude SMP</title>
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <meta name="darkreader-lock">
+  <link rel="icon" href="../favicon.ico" sizes="any">
+  <link rel="preload" href="../assets/fonts/Monocraft.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/Monocraft-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.2/src/bold/style.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="../assets/css/game.css">
+  <link rel="stylesheet" href="../assets/css/join.css">
+  <link rel="stylesheet" href="../assets/css/cosmetics.css">
+</head>
+<body class="cbpage">
+  <header class="cb-top wrap">
+    <a class="topnav__home mc-text" href="../">
+      <i class="ph-bold ph-caret-left" aria-hidden="true"></i>
+      <img class="pixel" src="../assets/server-icon.png" alt="" width="32" height="32">
+      SirBepys
+    </a>
+  </header>
+
+  <main class="cb wrap">
+    <p id="loading" class="cb__state mc-text">Loading your cosmetic...</p>
+
+    <section id="missing" class="extra cb__state" hidden>
+      <h1 class="mc-text">We can't find that cosmetic</h1>
+      <p>This link is missing its code or the code is wrong. Open the exact link Sirbepy sent you, or ask for it again.</p>
+    </section>
+
+    <div id="app" hidden>
+      <h1 id="title" class="mc-text cb__title"></h1>
+      <p id="approved" class="cb__approved mc-text" hidden><i class="ph-bold ph-seal-check"></i> Approved. Sirbepy will build this one for the server.</p>
+
+      <div class="cb__layout">
+        <aside class="extra cb__panel">
+          <div class="cb__head">
+            <h2 class="cb__h">Versions <button type="button" class="tip tip--start" data-tip="A new version appears each time Claude builds." aria-label="About versions"><i class="ph-bold ph-info"></i></button></h2>
+          </div>
+          <p id="roundsNote" class="cb__rounds"></p>
+          <ol id="versions" class="cb__versions"></ol>
+        </aside>
+
+        <div class="cb__main">
+          <div class="cb__stage">
+            <canvas id="stage" aria-label="3D preview of the cosmetic. Drag to turn it, scroll or pinch to zoom." title="Drag to turn, scroll to zoom"></canvas>
+            <button type="button" class="cb__icon cb__player" id="playerToggle" aria-pressed="true" data-tip="Show or hide the player" data-tip-pos="left" aria-label="Show the player"><i class="ph-bold ph-person-simple"></i></button>
+            <p id="building" class="cb__building mc-text" hidden><i class="ph-bold ph-hammer"></i> Claude is building this version</p>
+            <p id="noGl" class="cb__building mc-text" hidden>This browser cannot draw the 3D preview.</p>
+          </div>
+
+          <section class="extra cb__panel" id="tweaks">
+            <div class="cb__head">
+              <h2 class="cb__h">Your tweaks <button type="button" class="tip" data-tip="Changed values are saved with this item and kept when Claude builds the next version." aria-label="About your tweaks"><i class="ph-bold ph-info"></i></button></h2>
+              <div class="cb__tools">
+                <button type="button" class="cb__icon" id="undo" data-tip="Undo (Ctrl+Z)" data-tip-pos="below" aria-label="Undo"><i class="ph-bold ph-arrow-u-up-left"></i></button>
+                <button type="button" class="cb__icon" id="redo" data-tip="Redo (Ctrl+Y)" data-tip-pos="below" aria-label="Redo"><i class="ph-bold ph-arrow-u-up-right"></i></button>
+                <button type="button" class="cb__icon" id="resetAll" data-tip="Put every value back to Claude's pick" data-tip-pos="below" aria-label="Reset all to Claude's pick" hidden><i class="ph-bold ph-arrow-counter-clockwise"></i></button>
+              </div>
+            </div>
+            <p id="oldNote" class="cb__old" hidden>You are looking at an older version. <button type="button" class="cb__link" id="toLatest">Back to the latest</button></p>
+            <div class="cb__ctl">
+              <div class="cb__row" data-k="size"><label for="size">Size</label><output id="oSize"></output><input id="size" type="range" min="50" max="150"><button type="button" class="cb__rv" data-k="size" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row" data-k="h"><label for="h">Height</label><output id="oH"></output><input id="h" type="range" min="-20" max="20"><button type="button" class="cb__rv" data-k="h" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row" data-k="t"><label for="t">Tilt</label><output id="oT"></output><input id="t" type="range" min="-30" max="30"><button type="button" class="cb__rv" data-k="t" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row cb__row--color" data-k="main"><span class="cb__lab">Main color</span><button type="button" class="cb__sw" data-c="main" aria-label="Main color" aria-haspopup="dialog"></button><button type="button" class="cb__rv" data-k="main" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row cb__row--color" data-k="trim"><span class="cb__lab">Trim color</span><button type="button" class="cb__sw" data-c="trim" aria-label="Trim color" aria-haspopup="dialog"></button><button type="button" class="cb__rv" data-k="trim" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row cb__row--color" data-k="seam"><span class="cb__lab">Seam color</span><button type="button" class="cb__sw" data-c="seam" aria-label="Seam color" aria-haspopup="dialog"></button><button type="button" class="cb__rv" data-k="seam" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row cb__row--color" data-k="cord"><span class="cb__lab">Cord color</span><button type="button" class="cb__sw" data-c="cord" aria-label="Cord color" aria-haspopup="dialog"></button><button type="button" class="cb__rv" data-k="cord" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+              <div class="cb__row cb__row--color" data-k="teeth"><span class="cb__lab">Teeth color</span><button type="button" class="cb__sw" data-c="teeth" aria-label="Teeth color" aria-haspopup="dialog"></button><button type="button" class="cb__rv" data-k="teeth" hidden aria-label="Back to Claude's pick"><i class="ph-bold ph-arrow-counter-clockwise"></i></button></div>
+            </div>
+          </section>
+
+          <section class="extra cb__panel" id="ask">
+            <div class="cb__head">
+              <h2 class="cb__h">Ask Claude for a change <button type="button" class="tip tip--start" data-tip="Talk the idea through with ChatGPT, Claude or your own AI first, then paste its summary here. Fewer rounds that way." aria-label="Tips for asking"><i class="ph-bold ph-info"></i></button></h2>
+            </div>
+            <div class="cb__field field" id="field">
+              <textarea id="msg" maxlength="4000" placeholder="e.g. make the crest taller and the mask darker" aria-label="What should Claude change"></textarea>
+              <button type="button" class="cb__icon cb__clip" id="clip" data-tip="Add images" data-tip-pos="left" aria-label="Add images"><i class="ph-bold ph-plus"></i></button>
+            </div>
+            <ul id="chips" class="cb__chips"></ul>
+            <p id="err" class="cb__err" role="alert" hidden></p>
+            <div class="cb__act">
+              <button type="button" class="btn btn--green" id="approve"></button>
+              <button type="button" class="btn" id="send" hidden>Send to Claude</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <p class="cb__note"><a href="find/">Lost your link? Find your cosmetics by character name</a></p>
+  </main>
+
+  <div id="pop" class="cb__pop" role="dialog" aria-label="Pick a color" hidden>
+    <div class="cb__sv" id="popSv"><i id="popSvKnob"></i></div>
+    <div class="cb__hue" id="popHue"><i id="popHueKnob"></i></div>
+    <div class="cb__presets" id="popPresets"></div>
+    <div class="cb__hex field"><input id="popHex" type="text" maxlength="7" spellcheck="false" aria-label="Hex color"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
